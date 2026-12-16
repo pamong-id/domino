@@ -375,7 +375,8 @@ function render() {
     const seat = (i) => { const s = Lb.seats[i]; const team = Lb.mode === 'pair' ? '<small>Tim ' + 'AB'[i % 2] + '</small>' : '<small>Kursi ' + (i + 1) + '</small>'; return s ? '<div class="seat f' + (s.id === ME.id ? ' me' : '') + '">' + team + '<b>' + esc(s.name) + '</b>' + (i === 0 ? '<span class="tag">host</span>' : '') + (s.id === ME.id ? '<span class="tag">kamu</span>' : '') + '</div>' : '<button class="seat" data-a="seat" data-i="' + i + '">' + team + '<span class="dim">Kosong · ketuk untuk pindah ke sini</span></button>'; };
     a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
       '<img class="brand" style="width:96px" src="logo.jpg" alt=""><div class="mut" style="text-align:center;font-size:13px">Kode meja</div><div class="codebig">' + esc(Lb.code) + '</div>' +
-      '<div class="grid2" style="margin:10px 0 14px"><a class="btn ghost sm" style="display:grid;place-items:center;text-decoration:none;width:100%" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Dadap Domino Club: ayo main! Meja ' + Lb.code + ': ' + link) + '">Bagikan ke WA</a><button class="btn ghost sm" style="width:100%" data-a="copy" data-l="' + esc(link) + '">Salin link</button></div>' +
+      '<button class="btn" style="margin:12px 0 8px;min-height:56px;font-size:17px" data-a="share" data-c="' + esc(Lb.code) + '">📲 Undang ke grup WhatsApp</button>' +
+      '<div class="grid2" style="margin:0 0 14px"><button class="btn ghost sm" style="width:100%" data-a="copymsg" data-c="' + esc(Lb.code) + '">Salin pesan undangan</button><button class="btn ghost sm" style="width:100%" data-a="copy" data-l="' + esc(link) + '">Salin link</button></div>' +
       '<h2>Mode</h2>' + (isHost ? '<div class="seg"><button class="' + (Lb.mode === 'pair' ? 'on' : '') + '" data-a="mode" data-m="pair">Pasangan (2 tim)</button><button class="' + (Lb.mode === 'single' ? 'on' : '') + '" data-a="mode" data-m="single">Sendiri-sendiri</button></div>' : '<div class="card">' + (Lb.mode === 'pair' ? 'Pasangan (2 tim)' : 'Sendiri-sendiri') + '</div>') +
       '<h2>Kursi</h2><div class="seats">' + [0, 1, 2, 3].map(seat).join('') + '</div>' +
       (Lb.mode === 'pair' ? '<p class="note">Kolom kiri = Tim A, kolom kanan = Tim B (duduk berseberangan, giliran selang-seling). Ketuk kursi kosong untuk pindah tim.</p>' : '') +
@@ -458,6 +459,8 @@ document.addEventListener('click', (ev) => {
   else if (k === 'join') { if (needName()) clientJoin($('cd').value); }
   else if (k === 'joinq') { if (needName()) clientJoin(d.c); }
   else if (k === 'home') { NET.close(); NET.host = false; VIEW = {screen: 'home'}; render(); }
+  else if (k === 'share') { shareInvite(d.c); }
+  else if (k === 'copymsg') { const t = inviteText(d.c); try { navigator.clipboard.writeText(t).then(() => toast('Pesan tersalin, tempel di grup WA')); } catch (e) { toast('Gagal menyalin'); } }
   else if (k === 'copy') { try { navigator.clipboard.writeText(d.l).then(() => toast('Link tersalin')); } catch (e) { toast(d.l); } }
   else if (k === 'mode') { if (NET.host && L && !L.started) { L.mode = d.m; hostBroadcast(); } }
   else if (k === 'seat') { const m = {t: 'seat', id: ME.id, to: +d.i}; if (NET.host) hostHandle(m); else NET.send(m); }
@@ -470,6 +473,16 @@ document.addEventListener('click', (ev) => {
   else if (k === 'next') { sendNext(); }
   else if (k === 'newmatch') { hostNewMatch(); }
 });
+function inviteLink(code) { return location.origin + location.pathname + '?meja=' + code; }
+function inviteText(code) { return '🎲 *DADAP DOMINO CLUB*\nAyo main domino online! 🔥\n\nKode meja: *' + code + '*\nKlik untuk gabung: ' + inviteLink(code) + '\n\nIsi nama, langsung duduk. Yang kalah traktir kopi ☕'; }
+function shareInvite(code) {
+  const text = inviteText(code);
+  const mobile = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+  if (mobile && navigator.share) { navigator.share({title: 'Dadap Domino Club', text}).catch(() => {}); return; }
+  const url = (mobile ? 'whatsapp://send?text=' : 'https://web.whatsapp.com/send?text=') + encodeURIComponent(text);
+  const w = window.open(mobile ? url : 'https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  if (!w && mobile) location.href = url;
+}
 let quitAsk = 0;
 function confirmQuit() { if (NET.host && L && L.started && Date.now() - quitAsk > 3000) { quitAsk = Date.now(); toast('Kamu host. Keluar = meja bubar. Ketuk sekali lagi untuk keluar.'); return false; } return true; }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cd') document.querySelector('[data-a="join"]').click(); });
