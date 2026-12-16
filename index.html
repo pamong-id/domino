@@ -73,13 +73,13 @@ button.dt.ok{transform:translateY(-6px);outline:3px solid var(--acc);outline-off
    Kalau dikosongkan, aplikasi jalan dalam "mode uji": hanya bisa main
    antar-tab di browser yang sama (untuk mencoba).
    ========================================================= */
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+const SUPABASE_URL = 'https://txfyegvwvlbdcwnxrgcb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_vi4LtxJDeW6c9piHg2crrw_Ptn0Cffv';
 const CLUB = 'Klub Domino Kopi Adit';
 const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
 
 const ONLINE = !!(SUPABASE_URL && SUPABASE_KEY);
-const store = ONLINE ? localStorage : sessionStorage;
+const store = sessionStorage; // id unik per tab; masuk ulang dikenali lewat nama yang sama
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); };
@@ -229,7 +229,10 @@ function hostHandle(m) {
     let p = L.seats.findIndex((s) => s && s.id === m.id);
     if (p >= 0) { L.seats[p].name = m.name; if (G) G.names[p] = m.name; }
     else if (!L.started) { const e = L.seats.findIndex((s) => !s); if (e >= 0) L.seats[e] = {id: m.id, name: m.name}; else NET.send({t: 'full', to: m.id}); }
-    else NET.send({t: 'full', to: m.id});
+    else { // masuk ulang: kenali dari nama yang sama
+      const q = L.seats.findIndex((s, i) => i > 0 && s && s.name.toLowerCase() === String(m.name).toLowerCase());
+      if (q >= 0) { L.seats[q].id = m.id; if (G) G.ids[q] = m.id; } else NET.send({t: 'full', to: m.id});
+    }
     hostBroadcast(); return;
   }
   if (m.t === 'seat' && !L.started) { const from = L.seats.findIndex((s) => s && s.id === m.id); const to = m.to; if (from >= 0 && to >= 0 && to < 4 && !L.seats[to]) { L.seats[to] = L.seats[from]; L.seats[from] = null; } hostBroadcast(); return; }
@@ -247,7 +250,7 @@ function hostHandle(m) {
 }
 async function hostCreate(resume) {
   let code;
-  if (resume) { L = resume.L; G = resume.G; code = L.code; if (G) { G.ids = L.seats.map((s) => (s ? s.id : null)); armTimer(G); } }
+  if (resume) { L = resume.L; G = resume.G; code = L.code; let hs = L.seats.findIndex((s) => s && s.name.toLowerCase() === ME.name.toLowerCase()); if (hs < 0) hs = L.seats.findIndex((s) => s); if (hs >= 0) L.seats[hs].id = ME.id; if (G) { G.ids = L.seats.map((s) => (s ? s.id : null)); armTimer(G); } }
   else { const ab = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; code = Array.from({length: 4}, () => ab[Math.floor(Math.random() * ab.length)]).join(''); L = {code, mode: 'pair', seats: [{id: ME.id, name: ME.name}, null, null, null], started: false}; G = null; }
   NET.host = true; VIEW = {screen: 'wait', text: 'Membuka meja ' + code + '…'}; render();
   try { await netOpen(code, hostHandle); } catch (e) { VIEW = {screen: 'home'}; render(); toast('Gagal terhubung ke server. Cek internet.'); return; }
@@ -307,7 +310,7 @@ function render() {
       '<h2>Gabung meja teman</h2><div class="row"><input class="in code" id="cd" maxlength="4" placeholder="KODE" value=""><button class="btn" style="width:auto;padding:0 22px" data-a="join">Gabung</button></div>' +
       '<h2>Atau jadi host</h2><button class="btn ghost" data-a="host">Buat meja baru</button>' +
       (resume ? '<button class="btn ghost" style="margin-top:8px" data-a="resume">Lanjutkan meja ' + esc(resume.L.code) + '</button>' : '') +
-      '<p class="note">Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan mengacu pokok aturan ORADO: ronde dibuka balak 0, 1, …, 6 bergiliran; habis duluan mendapat total titik sisa batu lawan (balak 0 mati = 13); set di 101 poin, juara di 2 set; Apollo = 101 saat lawan masih 0.</p>';
+      '<p class="note">Kalau keluar atau HP mati, buka lagi link meja dan isi <b>nama yang sama</b> untuk kembali ke kursimu. Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan mengacu pokok aturan ORADO: ronde dibuka balak 0, 1, …, 6 bergiliran; habis duluan mendapat total titik sisa batu lawan (balak 0 mati = 13); set di 101 poin, juara di 2 set; Apollo = 101 saat lawan masih 0.</p>';
     return;
   }
   if (v.screen === 'wait') { a.innerHTML = banner + '<div class="card" style="text-align:center;margin-top:30px"><div class="logo">🁢</div><p>' + esc(v.text) + '</p><button class="btn ghost sm" data-a="home">Batal</button></div>'; return; }
