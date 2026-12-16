@@ -58,13 +58,26 @@ input.code{text-transform:uppercase;letter-spacing:6px;font-weight:800;text-alig
 .opp b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opp small{font-size:11px;color:var(--dim)}
 .backs{display:flex;height:20px;margin:3px 0}.back{width:9px;height:18px;border-radius:2px;background:linear-gradient(90deg,#FFFDF6,#E3D8C2);border:1px solid #8E7E62;box-shadow:1px 1px 0 #6A5C44;margin-right:-2px}
-.t3d{perspective:1100px;margin:16px -6px 6px}
-.table{position:relative;transform:rotateX(14deg);transform-origin:50% 70%;border-radius:28px;padding:30px 12px 30px;min-height:min(46vh,340px);display:flex;align-items:center;justify-content:center;
+.t3d{perspective:1200px;margin:0;grid-area:t}
+body.ingame .wrap{padding-left:6px;padding-right:6px}
+.sstrip{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+.sp{font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mut);white-space:nowrap}
+.sp b{color:var(--ink);font-size:14px}.sp i{font-style:normal;color:var(--dim);font-size:10px}.sp em{font-style:normal;color:var(--acc2);font-size:11px;margin-left:2px}
+.sp.mine{border-color:var(--acc);color:var(--ink)}
+.arena{display:grid;grid-template-columns:30px 1fr 30px;grid-template-rows:auto 1fr;grid-template-areas:". top ." "left t right";gap:6px 4px;margin:6px 0 2px;align-items:center}
+.seat4{background:rgba(23,21,27,.9);border:1px solid var(--line);border-radius:12px;font-size:12px;line-height:1.25;color:var(--mut);text-align:center;padding:5px 8px;overflow:hidden}
+.seat4 b{color:var(--ink);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.seat4 span{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.seat4.top{grid-area:top;justify-self:center;max-width:70%}
+.seat4.left,.seat4.right{writing-mode:vertical-rl;padding:10px 4px;max-height:58vh;align-self:center;justify-self:center}
+.seat4.left{grid-area:left;transform:rotate(180deg)}.seat4.right{grid-area:right}
+.seat4.mate{border-color:#3F6B4E}.seat4.on{border-color:var(--acc);box-shadow:0 0 10px rgba(217,164,65,.6);color:var(--ink)}.seat4.on b{color:var(--acc2)}
+.table{position:relative;transform:rotateX(10deg);transform-origin:50% 70%;border-radius:22px;padding:26px 8px 26px;min-height:min(58vh,540px);display:flex;align-items:center;justify-content:center;
  background:radial-gradient(ellipse at 50% 40%,#17A06E 0%,#0E7A52 45%,#08482F 100%);
- border:12px solid transparent;background-clip:padding-box;
- box-shadow:0 0 0 12px #5A0E18,0 0 0 14px var(--acc),inset 0 0 40px rgba(0,0,0,.55),0 30px 40px rgba(0,0,0,.6),0 14px 0 2px #2A0609}
+ border:0;
+ box-shadow:0 0 0 8px #5A0E18,0 0 0 10px var(--acc),inset 0 0 40px rgba(0,0,0,.55),0 30px 40px rgba(0,0,0,.6),0 14px 0 2px #2A0609}
 .table::before{content:'';position:absolute;inset:0;border-radius:16px;background:repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.025) 0 2px,transparent 2px 4px);pointer-events:none}
-.board2{position:relative;margin:0 auto}.bt{position:absolute;display:block;line-height:0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}.bt svg{display:block}.bt.c0{filter:drop-shadow(0 0 5px rgba(217,164,65,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.board2{position:relative;margin:0 auto}.bt{position:absolute;display:block;line-height:0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}.bt svg{display:block}.bt.tg{z-index:5}.bt.c0{filter:drop-shadow(0 0 5px rgba(217,164,65,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
 .etag{position:absolute;left:50%;top:-12px;transform:translateX(-50%);z-index:2}.etag::after{content:attr(data-t);font-size:10px;line-height:1.3;font-weight:800;color:#1A1300;background:var(--acc);border-radius:6px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);display:block}
 .snake{display:inline-flex;flex-direction:column;gap:12px;align-items:stretch;margin:0 auto}
 .srow{display:flex;align-items:center;gap:3px;justify-content:flex-start}.srow.rev{flex-direction:row-reverse}
@@ -97,6 +110,11 @@ button.dt{transition:transform .12s}
 .chip{flex:none;border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;white-space:nowrap}
 .chatIn{display:flex;gap:8px}.chatIn input{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 12px;font-size:16px}
 .chatIn button{border:0;border-radius:12px;background:var(--pink);color:#fff;font-weight:800;padding:0 16px}
+.chatIn .mic{background:var(--card2);border:1px solid var(--line);font-size:20px;padding:0 12px}
+.vnrec{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--pink);border-radius:12px;padding:6px 8px;margin-bottom:6px}
+.vnrec .dot{width:10px;height:10px;border-radius:50%;background:#FF3B4E;animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
+.vnsend{border:0;border-radius:10px;background:var(--pink);color:#fff;font-weight:800;min-height:40px;padding:0 12px}
+.vnb{border:0;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;font-weight:700;padding:6px 12px;margin-top:2px}
 #bubble{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));max-width:88%;background:#5A1420;color:#fff;border:1px solid var(--acc);border-radius:14px;padding:8px 14px;font-size:14px;z-index:7;opacity:0;transition:opacity .25s;pointer-events:none}
 #bubble.on{opacity:1}#bubble b{color:var(--acc2)}
 </style>
@@ -115,7 +133,8 @@ button.dt{transition:transform .12s}
   <div class="row" style="justify-content:space-between"><b>💬 Chat meja</b><button class="btn ghost sm" id="chatClose">Tutup</button></div>
   <div id="chatList"></div>
   <div class="chips" id="chatChips"></div>
-  <form class="chatIn" id="chatForm"><input id="chatInput" maxlength="120" placeholder="Ketik ejekan…" autocomplete="off"><button type="submit">Kirim</button></form>
+  <div id="vnRec" class="vnrec" style="display:none"><span class="dot"></span><b id="vnTime">0:00</b><span class="dim" style="flex:1">Merekam… maks 15 dtk</span><button type="button" class="btn ghost sm" id="vnCancel">Batal</button><button type="button" class="vnsend" id="vnStop">Kirim 🎤</button></div>
+  <form class="chatIn" id="chatForm"><button type="button" class="mic" id="micBtn" aria-label="Rekam VN">🎤</button><input id="chatInput" maxlength="120" placeholder="Ketik ejekan…" autocomplete="off"><button type="submit">Kirim</button></form>
 </div>
 <script>
 'use strict';
@@ -274,6 +293,7 @@ function pubState() {
 }
 function hostBroadcast() {
   if (!L) return;
+  NET.lastSent = Date.now();
   if (!L.started) { NET.send({t: 'lobby', L}); onLobby(L); }
   else {
     const hands = {}; G.ids.forEach((id, p) => { if (id) hands[id] = G.hands[p]; });
@@ -297,7 +317,7 @@ function hostHandle(m) {
       const q = L.seats.findIndex((s, i) => i > 0 && s && s.name.toLowerCase() === String(m.name).toLowerCase());
       if (q >= 0) { L.seats[q].id = m.id; if (G) G.ids[q] = m.id; } else NET.send({t: 'full', to: m.id});
     }
-    hostBroadcast(); if (CHAT.log.length) NET.send({t: 'chatlog', log: CHAT.log.slice(-25)}); return;
+    hostBroadcast(); if (CHAT.log.length) NET.send({t: 'chatlog', log: chatLite()}); return;
   }
   if (m.t === 'seat' && !L.started) { const from = L.seats.findIndex((s) => s && s.id === m.id); const to = m.to; if (from >= 0 && to >= 0 && to < 4 && !L.seats[to]) { L.seats[to] = L.seats[from]; L.seats[from] = null; } hostBroadcast(); return; }
   if (m.t === 'leave' && !L.started) { const p = L.seats.findIndex((s) => s && s.id === m.id); if (p > 0) L.seats[p] = null; hostBroadcast(); return; }
@@ -327,8 +347,8 @@ async function hostCreate(resume, solo) {
   hostTick = setInterval(() => {
     if (!L) return;
     if (G && L.started && G.deadline && Date.now() > G.deadline && !G.roundOver && G.turn >= 0) { const p = G.turn; botMove(G, p); G.msg += ' (otomatis, waktu ' + G.names[p] + ' habis)'; hostAfter(); return; }
-    hostBroadcast();
-  }, 4000);
+    if (Date.now() - NET.lastSent > 15000) hostBroadcast(); // sinyal "host masih ada" cukup tiap 15 detik
+  }, 1000);
   hostAfter();
 }
 function hostStart() { if (!L || L.started) return; G = newGame(L); L.started = true; hostAfter(); }
@@ -346,7 +366,7 @@ async function clientJoin(code) {
   let tries = 0; clearInterval(joinT);
   const ask = () => { NET.send({t: 'join', id: ME.id, name: ME.name}); if (++tries > 8 && VIEW.screen === 'wait') { clearInterval(joinT); VIEW = {screen: 'home', err: 'Meja ' + code + ' tidak ditemukan. Pastikan host masih membuka meja.'}; NET.close(); render(); } };
   ask(); joinT = setInterval(ask, 2000);
-  clearInterval(watchT); watchT = setInterval(() => { if (NET.lastHost && Date.now() - NET.lastHost > 15000 && (VIEW.screen === 'game' || VIEW.screen === 'lobby')) { VIEW.lost = true; render(); NET.send({t: 'sync', id: ME.id}); } }, 3000);
+  clearInterval(watchT); watchT = setInterval(() => { if (NET.lastHost && Date.now() - NET.lastHost > 40000 && (VIEW.screen === 'game' || VIEW.screen === 'lobby')) { VIEW.lost = true; render(); NET.send({t: 'sync', id: ME.id}); } }, 3000);
 }
 function clientHandle(m) {
   if (!m || !m.t || NET.host) return;
@@ -370,7 +390,7 @@ function sendNext() { const m = {t: 'next', id: ME.id}; if (NET.host) hostHandle
 /* ---------------- TAMPILAN ---------------- */
 // Susunan meja ala aturan ORADO: balak pembuka di tengah (melintang), lalu batu menempel ke kiri dan ke kanan.
 // Balak dipasang melintang. Saat sampai tepi meja, barisan berbelok (lengan kanan ke bawah, lengan kiri ke atas) lalu berbalik arah.
-const MAXX = 7.5;
+let MAXX = 7.5;
 function layoutChain(ch, c0) {
   c0 = Math.max(0, Math.min(ch.length - 1, c0 || 0));
   const out = []; const center = ch[c0];
@@ -401,24 +421,28 @@ function layoutChain(ch, c0) {
   return out;
 }
 function snakeBoard(ch, c0) {
+  const appW0 = $('app') ? $('app').clientWidth : 360, aw0 = Math.min(560, appW0) - 100, ah0 = Math.min(window.innerHeight * .56, 520), ratio = ah0 / aw0;
+  MAXX = ratio > 1.5 ? 4.5 : ratio > 1.15 ? 5.5 : 7.5; // meja tegak di HP: baris lebih pendek, batu lebih besar
   const L = layoutChain(ch, c0);
   const minX = Math.min(-MAXX, ...L.map((q) => q.x1)), maxX = Math.max(MAXX, ...L.map((q) => q.x2));
   const minY = Math.min(...L.map((q) => q.y1)) - .6, maxY = Math.max(...L.map((q) => q.y2)) + .6;
-  const availW = Math.max(240, Math.min(560, ($('app') ? $('app').clientWidth : 360) - 52));
-  const availH = Math.max(220, Math.min(window.innerHeight * .5, 420));
-  const u = Math.min(availW / (maxX - minX), availH / (maxY - minY), 30);
+  const appW = $('app') ? $('app').clientWidth : 360;
+  const availW = Math.max(220, Math.min(560, appW) - 2 * 30 - 8 - 2 * 16);
+  const availH = Math.max(260, Math.min(window.innerHeight * .56, 520));
+  const u = Math.min(availW / (maxX - minX), availH / (maxY - minY), 34);
   const last = ch.length - 1;
   const tiles = L.map((q) => {
     const w = (q.x2 - q.x1) * u, h = (q.y2 - q.y1) * u;
     const vbW = q.h ? 80 : 40, vbH = q.h ? 40 : 80, D = 7;
     const svgH = h * (vbH + D) / vbH;
     const tag = last > 0 && (q.k === 0 || q.k === last) ? '<span class="etag" data-t="' + (q.k === 0 ? '◀ kiri' : 'kanan ▶') + '"></span>' : '';
-    return '<span class="bt' + (q === L[0] ? ' c0' : '') + '" title="' + (q === L[0] ? 'balak pembuka' : '') + '" style="left:' + ((q.x1 - minX) * u).toFixed(1) + 'px;top:' + ((q.y1 - minY) * u).toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px">' + tileSvg(q.a, q.b, q.h, w, svgH) + tag + '</span>';
+    return '<span class="bt' + (q === L[0] ? ' c0' : '') + (tag ? ' tg' : '') + '" title="' + (q === L[0] ? 'balak pembuka' : '') + '" style="left:' + ((q.x1 - minX) * u).toFixed(1) + 'px;top:' + ((q.y1 - minY) * u).toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px">' + tileSvg(q.a, q.b, q.h, w, svgH) + tag + '</span>';
   }).join('');
   return '<div class="board2" style="width:' + ((maxX - minX) * u).toFixed(0) + 'px;height:' + ((maxY - minY) * u + 4).toFixed(0) + 'px">' + tiles + '</div>';
 }
 function render() {
   setTimeout(chatBtnUI, 0);
+  document.body.classList.toggle('ingame', VIEW.screen === 'game');
   const a = $('app'); const v = VIEW;
   const banner = ONLINE ? '' : '<div class="banner">Mode uji: server online belum diatur, jadi hanya bisa main antar-tab di browser ini. Isi SUPABASE_URL dan SUPABASE_KEY untuk main online.</div>';
   if (v.screen === 'home') {
@@ -458,13 +482,15 @@ function render() {
     const plays = v.hand.map((t) => (my ? sides(Gv, t) : []));
     const any = plays.some((x) => x.length);
     const uName = (u) => (s.mode === 'pair' ? (u === myU ? 'Tim kamu' : 'Tim lawan') + ' <span class="dim" style="font-size:12px">(' + [0, 1, 2, 3].filter((p) => p % 2 === u).map((p) => esc(s.names[p])).join(' & ') + ')</span>' : esc(s.names[u]) + (u === me ? ' (kamu)' : ''));
-    const sc = '<div class="score">' + s.score.map((v2, u) => '<div class="u' + (u === myU ? ' mine' : '') + '"><div style="flex:1"><div>' + uName(u) + ' · set ' + s.sets[u] + '</div><div class="bar"><span style="width:' + Math.min(100, v2) + '%"></span></div></div><b style="font-size:18px;margin-left:10px">' + v2 + '</b></div>').join('') + '</div>';
+    const uShort = (u) => (s.mode === 'pair' ? (u === myU ? 'Tim kamu' : 'Lawan') : (u === me ? 'Kamu' : esc(s.names[u].split(' ').slice(-1)[0])));
+    const sc = '<div class="sstrip">' + s.score.map((v2, u) => '<span class="sp' + (u === myU ? ' mine' : '') + '" title="' + (s.mode === 'pair' ? [0, 1, 2, 3].filter((q) => q % 2 === u).map((q) => esc(s.names[q])).join(' & ') : '') + '">' + uShort(u) + ' <b>' + v2 + '</b><i>/101</i> <em>set ' + s.sets[u] + '</em></span>').join('') + '</div>';
     const order = me >= 0 ? [1, 2, 3].map((k) => (me + k) % 4) : [1, 2, 3];
-    const opp = (p) => { const n = s.counts[p]; const mate = s.mode === 'pair' && me >= 0 && p % 2 === me % 2; return '<div class="opp' + (s.turn === p && !s.roundOver ? ' on' : '') + '"><b>' + esc(s.names[p]) + '</b><small>' + (s.bots[p] ? 'bot' : 'pemain') + (mate ? ' · kawan' : '') + '</small><div class="backs">' + '<span class="back"></span>'.repeat(n) + '</div><small>' + n + ' batu' + (s.passed[p].length ? ' · lewat di ' + Array.from(new Set(s.passed[p])).join(',') : '') + '</small></div>'; };
+    const opp = (p, side) => { const n = s.counts[p]; const mate = s.mode === 'pair' && me >= 0 && p % 2 === me % 2; const on = s.turn === p && !s.roundOver; const ps = s.passed[p].length ? ' · lewat ' + Array.from(new Set(s.passed[p])).join(',') : '';
+      return '<div class="seat4 ' + side + (on ? ' on' : '') + (mate ? ' mate' : '') + '"><b>' + (on ? '▶ ' : '') + esc(s.names[p]) + (s.bots[p] ? ' 🤖' : '') + '</b><span>' + n + ' batu' + (mate ? ' · kawan' : '') + ps + '</span></div>'; };
     const ch = s.chain, e = ch.length ? [ch[0][0], ch[ch.length - 1][1]] : null;
     const shw = (t) => tile(t[0], t[1], t[0] !== t[1], '', undefined, 1.12);
     const board = !ch.length ? '<p style="text-align:center;margin:40px 0;color:#D6F2E4;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.6)">Meja kosong. Ronde ' + s.round + ' dibuka balak ' + s.balak + '.</p>' : snakeBoard(ch, s.c0);
-    const hand = v.hand.map((t, i) => { const ok = plays[i] && plays[i].length; return tile(t[0], t[1], false, ok ? 'ok' : (my ? 'no' : ''), ok ? 'data-a="play" data-i="' + i + '"' : 'disabled', 1.2); }).join('');
+    const hand = v.hand.map((t, i) => { const ok = plays[i] && plays[i].length; return tile(t[0], t[1], false, ok ? 'ok' : (my ? 'no' : ''), ok ? 'data-a="play" data-i="' + i + '"' : 'disabled', 1.45); }).join('');
     const left = s.left ? Math.max(0, s.left - Math.round((Date.now() - v.at) / 1000)) : 0;
     let ctrl = '';
     if (s.matchOver !== null) ctrl = '<div class="card" style="text-align:center;margin-top:10px"><div class="logo">' + (s.matchOver === myU ? '🏆' : '😤') + '</div><b style="font-size:18px">' + (s.mode === 'pair' ? 'Tim ' + 'AB'[s.matchOver] : esc(s.names[s.matchOver])) + ' juara!</b><p class="mut" style="font-size:14px">' + esc(s.roundOver ? s.roundOver.why : '') + '</p>' + (NET.host ? '<button class="btn" data-a="newmatch">Pertandingan baru</button>' : '<p class="dim">Menunggu host memulai pertandingan baru.</p>') + '</div>';
@@ -473,8 +499,7 @@ function render() {
     else if (my && !any) ctrl = '<button class="btn" data-a="pass">Tidak ada yang cocok: lewat</button>';
     a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
       '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>' + (NET.code === 'SOLO' ? 'Latihan' : 'Meja ' + esc(NET.code)) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="mute" aria-label="Suara">' + (SFX.mute ? '🔇' : '🔊') + '</button><button class="btn ghost sm" data-a="quit">Keluar</button></div></div>' + sc +
-      '<div class="opps">' + order.map(opp).join('') + '</div>' +
-      '<div class="t3d"><div class="table">' + board + '</div></div>' + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') +
+      '<div class="arena">' + opp(order[1], 'top') + opp(order[0], 'left') + '<div class="t3d"><div class="table">' + board + '</div></div>' + opp(order[2], 'right') + '</div>' + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') +
       '<p class="msg' + (my ? ' me' : '') + '">' + esc(s.msg) + (my ? ' Giliranmu.' : (s.turn >= 0 && !s.roundOver ? ' Menunggu ' + esc(s.names[s.turn]) + '…' : '')) + '</p>' +
       (left && !s.roundOver ? '<div class="timer" id="tmr">⏱ ' + left + ' dtk' + (my ? ' (habis = dimainkan otomatis)' : '') + '</div>' : '') +
       (me >= 0 ? '<div class="hand">' + hand + '</div>' : '<p class="dim" style="text-align:center">Kamu menonton.</p>') + ctrl;
@@ -521,7 +546,9 @@ const CHAT = {log: [], open: false, unread: 0, last: 0};
 const CHIPS = ['Gaple! 😎', 'Mati kau 😂', 'Ampun bang 🙏', 'Lewat lagi? 🤣', 'Balak nyangkut ya', 'Kalah mulu 😤', 'Hoki doang', 'Sabar, lagi mikir', '🔥🔥🔥', 'GG 🤝'];
 function chatAdd(m) {
   if (!m || !m.k || CHAT.log.some((x) => x.k === m.k)) return false;
-  CHAT.log.push({k: m.k, id: m.id, name: String(m.name || '').slice(0, 14), text: String(m.text || '').slice(0, 120), ts: m.ts || Date.now()});
+  const vn = typeof m.vn === 'string' && m.vn.indexOf('data:audio/') === 0 && m.vn.length < 240000 ? m.vn : null;
+  CHAT.log.push({k: m.k, id: m.id, name: String(m.name || '').slice(0, 14), text: String(m.text || '').slice(0, 120), ts: m.ts || Date.now(), vn, dur: +m.dur || 0, vnGone: !!m.vnGone});
+  if (CHAT.log.filter((x) => x.vn).length > 12) { const old = CHAT.log.find((x) => x.vn); old.vn = null; old.vnGone = true; }
   CHAT.log.sort((a, b) => a.ts - b.ts); if (CHAT.log.length > 40) CHAT.log = CHAT.log.slice(-40);
   if (NET.host) hostBroadcastChat();
   return true;
@@ -529,12 +556,12 @@ function chatAdd(m) {
 function chatMerge(list) { let last = null; (list || []).forEach((m) => { if (chatAdd(m)) last = m; }); if (last) chatNew(last); }
 function chatNew(m) {
   chatRender();
-  if (m.id !== ME.id) sfx('chat');
-  if (m.id !== ME.id && !CHAT.open) { CHAT.unread++; chatBtnUI(); const b = $('bubble'); b.innerHTML = '<b>' + esc(m.name) + ':</b> ' + esc(m.text); b.classList.add('on'); clearTimeout(chatNew.h); chatNew.h = setTimeout(() => b.classList.remove('on'), 3500); }
+  if (m.id !== ME.id) { if (m.vn && !SFX.mute) vnPlay(m.k); else sfx('chat'); }
+  if (m.id !== ME.id && !CHAT.open) { CHAT.unread++; chatBtnUI(); const b = $('bubble'); b.innerHTML = '<b>' + esc(m.name) + ':</b> ' + (m.vn ? '🎤 VN ' + (m.dur || '') + ' dtk' : esc(m.text)); b.classList.add('on'); clearTimeout(chatNew.h); chatNew.h = setTimeout(() => b.classList.remove('on'), 3500); }
 }
 function chatRender() {
   const l = $('chatList'); if (!l) return;
-  l.innerHTML = CHAT.log.length ? CHAT.log.map((m) => '<div class="cm' + (m.id === ME.id ? ' me' : '') + '"><b>' + esc(m.name) + '</b>' + esc(m.text) + '</div>').join('') : '<div class="cm sys">Belum ada chat. Mulai ejek duluan 😏</div>';
+  l.innerHTML = CHAT.log.length ? CHAT.log.map((m) => '<div class="cm' + (m.id === ME.id ? ' me' : '') + '"><b>' + esc(m.name) + '</b>' + (m.vn ? '<button class="vnb" type="button" data-vn="' + esc(m.k) + '">▶ 🎤 ' + (m.dur || 1) + ' dtk</button>' : m.vnGone ? '<span class="dim">🎤 VN ' + (m.dur ? m.dur + ' dtk ' : '') + '(hanya untuk yang sedang di meja)</span>' : esc(m.text)) + '</div>').join('') : '<div class="cm sys">Belum ada chat. Mulai ejek duluan 😏</div>';
   l.scrollTop = l.scrollHeight;
 }
 function chatBtnUI() { const b = $('chatBtn'); const show = (VIEW.screen === 'lobby' || VIEW.screen === 'game') && NET.code !== 'SOLO'; b.style.display = show && !CHAT.open ? 'block' : 'none'; b.innerHTML = '💬' + (CHAT.unread ? '<span class="n">' + Math.min(CHAT.unread, 99) + '</span>' : ''); if (!show) { $('chatBox').classList.remove('on'); CHAT.open = false; } }
@@ -546,10 +573,62 @@ function chatSend(text) {
   NET.send(m); chatAdd(m); chatRender();
 }
 let chatBT = 0;
-function hostBroadcastChat() { clearTimeout(chatBT); chatBT = setTimeout(() => { if (NET.host) NET.send({t: 'chatlog', log: CHAT.log.slice(-25)}); }, 400); }
+function chatLite() { return CHAT.log.slice(-25).map((m) => (m.vn || m.vnGone ? {k: m.k, id: m.id, name: m.name, text: '', ts: m.ts, dur: m.dur, vnGone: true} : m)); }
+function hostBroadcastChat() { clearTimeout(chatBT); chatBT = setTimeout(() => { if (NET.host) NET.send({t: 'chatlog', log: chatLite()}); }, 400); }
+/* ---------------- VOICE NOTE ---------------- */
+const VN = {rec: null, chunks: [], t0: 0, timer: 0, stream: null, cancel: false, playing: null};
+function vnMime() {
+  const c = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  return c.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+}
+async function vnStart() {
+  if (VN.rec) return;
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('HP/browser ini belum mendukung rekam suara'); return; }
+  try { VN.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); }
+  catch (e) { toast(e && e.name === 'NotAllowedError' ? 'Izin mikrofon ditolak' : 'Mikrofon tidak bisa dipakai'); return; }
+  const mime = vnMime(); VN.chunks = []; VN.cancel = false;
+  try { VN.rec = new MediaRecorder(VN.stream, mime ? {mimeType: mime, audioBitsPerSecond: 24000} : {audioBitsPerSecond: 24000}); }
+  catch (e) { VN.rec = new MediaRecorder(VN.stream); }
+  VN.rec.ondataavailable = (e) => { if (e.data && e.data.size) VN.chunks.push(e.data); };
+  VN.rec.onstop = vnDone;
+  VN.rec.start(); VN.t0 = Date.now();
+  $('vnRec').style.display = 'flex'; $('chatForm').style.display = 'none';
+  clearInterval(VN.timer);
+  VN.timer = setInterval(() => { const sec = Math.floor((Date.now() - VN.t0) / 1000); $('vnTime').textContent = '0:' + String(sec).padStart(2, '0'); if (sec >= 15) vnStop(false); }, 250);
+}
+function vnStop(cancel) { if (!VN.rec) return; VN.cancel = !!cancel; try { VN.rec.stop(); } catch (e) { vnDone(); } }
+function vnReset() { clearInterval(VN.timer); if (VN.stream) VN.stream.getTracks().forEach((t) => t.stop()); VN.stream = null; VN.rec = null; $('vnRec').style.display = 'none'; $('chatForm').style.display = 'flex'; }
+function vnDone() {
+  const dur = Math.max(1, Math.round((Date.now() - VN.t0) / 1000));
+  const type = (VN.rec && VN.rec.mimeType) || 'audio/webm';
+  const blob = new Blob(VN.chunks, {type: type.split(';')[0]}); const cancel = VN.cancel;
+  vnReset();
+  if (cancel || !blob.size) return;
+  if (Date.now() - VN.t0 < 700) { toast('Terlalu pendek'); return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    const data = String(fr.result).replace(/^data:([^;,]+)[^,]*,/, 'data:$1;base64,');
+    if (data.length > 230000) { toast('VN terlalu besar, coba lebih pendek'); return; }
+    if (Date.now() - CHAT.last < 900) { toast('Pelan-pelan ngejeknya 😅'); return; }
+    CHAT.last = Date.now();
+    const m = {t: 'chat', k: ME.id + '-' + Date.now(), id: ME.id, name: ME.name, text: '', vn: data, dur: Math.min(15, dur), ts: Date.now()};
+    NET.send(m); chatAdd(m); chatRender();
+  };
+  fr.readAsDataURL(blob);
+}
+function vnPlay(k) {
+  const m = CHAT.log.find((x) => x.k === k); if (!m || !m.vn) return;
+  try { if (VN.playing) VN.playing.pause(); const a = new Audio(m.vn); VN.playing = a; a.play().catch(() => { toast('Ketuk ▶ di chat untuk memutar VN'); }); } catch (e) {}
+}
+$('micBtn').onclick = () => vnStart();
+$('vnStop').onclick = () => vnStop(false);
+$('vnCancel').onclick = () => vnStop(true);
+$('chatList').addEventListener('click', (e) => { const b = e.target.closest('[data-vn]'); if (b) vnPlay(b.dataset.vn); });
+
 $('chatChips').innerHTML = CHIPS.map((c) => '<button class="chip" type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('');
 $('chatBtn').onclick = () => { CHAT.open = true; CHAT.unread = 0; $('chatBox').classList.add('on'); chatBtnUI(); chatRender(); setTimeout(() => $('chatInput').focus(), 50); };
-$('chatClose').onclick = () => { CHAT.open = false; $('chatBox').classList.remove('on'); chatBtnUI(); };
+$('chatClose').onclick = () => { if (VN.rec) vnStop(true); CHAT.open = false; $('chatBox').classList.remove('on'); chatBtnUI(); };
 $('chatForm').onsubmit = (e) => { e.preventDefault(); chatSend($('chatInput').value); $('chatInput').value = ''; };
 $('chatChips').onclick = (e) => { const c = e.target.closest('[data-chip]'); if (c) chatSend(c.dataset.chip); };
 
