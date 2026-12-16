@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0B0B0E">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:title" content="Dadap Domino Club">
 <meta property="og:description" content="Main domino online bareng anggota klub. Buat meja, bagikan kode, ejek lawan.">
 <meta property="og:image" content="https://pamong-id.github.io/domino/og.jpg">
@@ -311,13 +312,17 @@ function hostHandle(m) {
   }
   if (m.t === 'next') { if (G.roundOver && G.matchOver === null) { deal(G); hostAfter(); } return; }
 }
-async function hostCreate(resume) {
+async function hostCreate(resume, solo) {
   let code;
+  if (resume && resume.L.code === 'SOLO') solo = true;
   if (resume) { L = resume.L; G = resume.G; code = L.code; let hs = L.seats.findIndex((s) => s && s.name.toLowerCase() === ME.name.toLowerCase()); if (hs < 0) hs = L.seats.findIndex((s) => s); if (hs >= 0) L.seats[hs].id = ME.id; if (G) { G.ids = L.seats.map((s) => (s ? s.id : null)); armTimer(G); } }
-  else { const ab = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; code = Array.from({length: 4}, () => ab[Math.floor(Math.random() * ab.length)]).join(''); L = {code, mode: 'pair', seats: [{id: ME.id, name: ME.name}, null, null, null], started: false}; G = null; }
+  else { const ab = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; code = solo ? 'SOLO' : Array.from({length: 4}, () => ab[Math.floor(Math.random() * ab.length)]).join(''); L = {code, mode: 'pair', seats: [{id: ME.id, name: ME.name}, null, null, null], started: false}; G = null; }
   NET.host = true; VIEW = {screen: 'wait', text: 'Membuka meja ' + code + '…'}; render();
-  try { await netOpen(code, hostHandle); } catch (e) { VIEW = {screen: 'home'}; render(); toast('Gagal terhubung ke server. Cek internet.'); return; }
-  history.replaceState(null, '', '?meja=' + code);
+  if (solo) { NET.send = () => {}; NET.close = () => {}; NET.code = 'SOLO'; }
+  else {
+    try { await netOpen(code, hostHandle); } catch (e) { VIEW = {screen: 'home'}; render(); toast('Gagal terhubung ke server. Cek internet, atau pilih Latihan lawan bot (offline).'); return; }
+    history.replaceState(null, '', '?meja=' + code);
+  }
   clearInterval(hostTick);
   hostTick = setInterval(() => {
     if (!L) return;
@@ -425,6 +430,7 @@ function render() {
       (qcode ? '<h2>Diundang ke meja ' + esc(qcode) + '</h2><button class="btn" data-a="joinq" data-c="' + esc(qcode) + '">Gabung meja ' + esc(qcode) + '</button>' : '') +
       '<h2>Gabung meja teman</h2><div class="row"><input class="in code" id="cd" maxlength="4" placeholder="KODE" value=""><button class="btn" style="width:auto;padding:0 22px" data-a="join">Gabung</button></div>' +
       '<h2>Atau jadi host</h2><button class="btn ghost" data-a="host">Buat meja baru</button>' +
+      '<h2>Main sendiri</h2><button class="btn ghost" data-a="solo">🤖 Latihan lawan bot (bisa tanpa internet)</button>' +
       (resume ? '<button class="btn ghost" style="margin-top:8px" data-a="resume">Lanjutkan meja ' + esc(resume.L.code) + '</button>' : '') +
       '<p class="note">Kalau keluar atau HP mati, buka lagi link meja dan isi <b>nama yang sama</b> untuk kembali ke kursimu. Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan mengacu pokok aturan ORADO: ronde dibuka balak 0, 1, …, 6 bergiliran; habis duluan mendapat total titik sisa batu lawan (balak 0 mati = 13); set di 101 poin, juara di 2 set; Apollo = 101 saat lawan masih 0.</p>';
     return;
@@ -435,9 +441,9 @@ function render() {
     const link = location.origin + location.pathname + '?meja=' + Lb.code;
     const seat = (i) => { const s = Lb.seats[i]; const team = Lb.mode === 'pair' ? '<small>Tim ' + 'AB'[i % 2] + '</small>' : '<small>Kursi ' + (i + 1) + '</small>'; return s ? '<div class="seat f' + (s.id === ME.id ? ' me' : '') + '">' + team + '<b>' + esc(s.name) + '</b>' + (i === 0 ? '<span class="tag">host</span>' : '') + (s.id === ME.id ? '<span class="tag">kamu</span>' : '') + '</div>' : '<button class="seat" data-a="seat" data-i="' + i + '">' + team + '<span class="dim">Kosong · ketuk untuk pindah ke sini</span></button>'; };
     a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
-      '<img class="brand" style="width:96px" src="logo.jpg" alt=""><div class="mut" style="text-align:center;font-size:13px">Kode meja</div><div class="codebig">' + esc(Lb.code) + '</div>' +
+      (Lb.code === 'SOLO' ? '<img class="brand" style="width:96px" src="logo.jpg" alt=""><h1 style="text-align:center">Latihan lawan bot</h1><p class="mut" style="text-align:center;font-size:14px">Main di HP ini saja, tidak perlu internet. Pilih mode lalu mulai.</p>' : '<img class="brand" style="width:96px" src="logo.jpg" alt=""><div class="mut" style="text-align:center;font-size:13px">Kode meja</div><div class="codebig">' + esc(Lb.code) + '</div>' +
       '<button class="btn" style="margin:12px 0 8px;min-height:56px;font-size:17px" data-a="share" data-c="' + esc(Lb.code) + '">📲 Undang ke grup WhatsApp</button>' +
-      '<div class="grid2" style="margin:0 0 14px"><button class="btn ghost sm" style="width:100%" data-a="copymsg" data-c="' + esc(Lb.code) + '">Salin pesan undangan</button><button class="btn ghost sm" style="width:100%" data-a="copy" data-l="' + esc(link) + '">Salin link</button></div>' +
+      '<div class="grid2" style="margin:0 0 14px"><button class="btn ghost sm" style="width:100%" data-a="copymsg" data-c="' + esc(Lb.code) + '">Salin pesan undangan</button><button class="btn ghost sm" style="width:100%" data-a="copy" data-l="' + esc(link) + '">Salin link</button></div>') +
       '<h2>Mode</h2>' + (isHost ? '<div class="seg"><button class="' + (Lb.mode === 'pair' ? 'on' : '') + '" data-a="mode" data-m="pair">Pasangan (2 tim)</button><button class="' + (Lb.mode === 'single' ? 'on' : '') + '" data-a="mode" data-m="single">Sendiri-sendiri</button></div>' : '<div class="card">' + (Lb.mode === 'pair' ? 'Pasangan (2 tim)' : 'Sendiri-sendiri') + '</div>') +
       '<h2>Kursi</h2><div class="seats">' + [0, 1, 2, 3].map(seat).join('') + '</div>' +
       (Lb.mode === 'pair' ? '<p class="note">Kolom kiri = Tim A, kolom kanan = Tim B (duduk berseberangan, giliran selang-seling). Ketuk kursi kosong untuk pindah tim.</p>' : '') +
@@ -466,7 +472,7 @@ function render() {
     else if (v.pick !== null && v.pick !== undefined && my) { const t = v.hand[v.pick]; ctrl = '<p style="text-align:center;margin:6px 0">Pasang ' + t[0] + '-' + t[1] + ' di ujung mana?</p><div class="grid2"><button class="btn" data-a="side" data-s="L">Kiri (' + e[0] + ')</button><button class="btn" data-a="side" data-s="R">Kanan (' + e[1] + ')</button></div><button class="btn ghost sm" style="width:100%;margin-top:6px" data-a="unpick">Batal</button>'; }
     else if (my && !any) ctrl = '<button class="btn" data-a="pass">Tidak ada yang cocok: lewat</button>';
     a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
-      '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>Meja ' + esc(NET.code) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="mute" aria-label="Suara">' + (SFX.mute ? '🔇' : '🔊') + '</button><button class="btn ghost sm" data-a="quit">Keluar</button></div></div>' + sc +
+      '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>' + (NET.code === 'SOLO' ? 'Latihan' : 'Meja ' + esc(NET.code)) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="mute" aria-label="Suara">' + (SFX.mute ? '🔇' : '🔊') + '</button><button class="btn ghost sm" data-a="quit">Keluar</button></div></div>' + sc +
       '<div class="opps">' + order.map(opp).join('') + '</div>' +
       '<div class="t3d"><div class="table">' + board + '</div></div>' + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') +
       '<p class="msg' + (my ? ' me' : '') + '">' + esc(s.msg) + (my ? ' Giliranmu.' : (s.turn >= 0 && !s.roundOver ? ' Menunggu ' + esc(s.names[s.turn]) + '…' : '')) + '</p>' +
@@ -531,7 +537,7 @@ function chatRender() {
   l.innerHTML = CHAT.log.length ? CHAT.log.map((m) => '<div class="cm' + (m.id === ME.id ? ' me' : '') + '"><b>' + esc(m.name) + '</b>' + esc(m.text) + '</div>').join('') : '<div class="cm sys">Belum ada chat. Mulai ejek duluan 😏</div>';
   l.scrollTop = l.scrollHeight;
 }
-function chatBtnUI() { const b = $('chatBtn'); const show = VIEW.screen === 'lobby' || VIEW.screen === 'game'; b.style.display = show && !CHAT.open ? 'block' : 'none'; b.innerHTML = '💬' + (CHAT.unread ? '<span class="n">' + Math.min(CHAT.unread, 99) + '</span>' : ''); if (!show) { $('chatBox').classList.remove('on'); CHAT.open = false; } }
+function chatBtnUI() { const b = $('chatBtn'); const show = (VIEW.screen === 'lobby' || VIEW.screen === 'game') && NET.code !== 'SOLO'; b.style.display = show && !CHAT.open ? 'block' : 'none'; b.innerHTML = '💬' + (CHAT.unread ? '<span class="n">' + Math.min(CHAT.unread, 99) + '</span>' : ''); if (!show) { $('chatBox').classList.remove('on'); CHAT.open = false; } }
 function chatSend(text) {
   text = String(text || '').trim().slice(0, 120); if (!text) return;
   if (Date.now() - CHAT.last < 900) { toast('Pelan-pelan ngejeknya 😅'); return; }
@@ -553,6 +559,7 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-a]'); if (!b) return; const d = b.dataset, k = d.a;
   const needName = () => { const n = ($('nm') ? $('nm').value : ME.name).trim().slice(0, 14); if (!n) { toast('Isi nama dulu'); if ($('nm')) $('nm').focus(); return false; } ME.name = n; localStorage.setItem('dk.name', n); return true; };
   if (k === 'host') { if (needName()) hostCreate(); }
+  else if (k === 'solo') { if (needName()) hostCreate(null, true); }
   else if (k === 'resume') { if (!needName()) return; try { hostCreate(JSON.parse(localStorage.getItem('dk.host'))); } catch (e) { toast('Data meja rusak'); } }
   else if (k === 'join') { if (needName()) clientJoin($('cd').value); }
   else if (k === 'joinq') { if (needName()) clientJoin(d.c); }
@@ -587,6 +594,7 @@ function confirmQuit() { if (NET.host && L && L.started && Date.now() - quitAsk 
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cd') document.querySelector('[data-a="join"]').click(); });
 window.addEventListener('beforeunload', (e) => { if (NET.host && L && L.started) { e.preventDefault(); e.returnValue = ''; } });
 render();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
