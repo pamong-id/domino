@@ -268,7 +268,8 @@ function pass(G, p) {
   const e = ends(G); if (e) G.passed[p].push(e[0], e[1]);
   G.passes++; G.msg = G.names[p] + ' lewat' + (e ? ' (tidak punya ' + e[0] + (e[0] !== e[1] ? ' atau ' + e[1] : '') + ')' : '') + '.';
   // single: pemain yang baru menaruh batu dapat +7 tiap lawan yang dibuatnya lewat
-  if (G.mode !== 'pair' && G.last && G.last.p !== p) { const q = G.last.p; G.score[q] += 7; G.pb = G.pb || [0, 0, 0, 0]; G.pb[q] += 7; G.msg += ' +7 untuk ' + G.names[q] + '.'; }
+  // single & pasangan: pemain yang baru menaruh batu dapat +7 tiap LAWAN yang dibuatnya lewat (pasangan sendiri lewat tidak dihitung)
+  if (G.last && unitOf(G, G.last.p) !== unitOf(G, p)) { const q = G.last.p; G.score[unitOf(G, q)] += 7; G.pb = G.pb || [0, 0, 0, 0]; G.pb[q] += 7; G.msg += ' +7 untuk ' + G.names[q] + '.'; }
   if (G.passes >= 4) {
     // GAPLE (batu macet). Tim penutup = pemasang batu terakhir.
     const tot = Array(nUnits(G)).fill(0); G.hands.forEach((h, q) => { tot[unitOf(G, q)] += h.reduce((a, t) => a + pip(t), 0); });
@@ -277,7 +278,7 @@ function pass(G, p) {
     const nameU = (u) => (G.mode === 'pair' ? 'Tim ' + 'AB'[u] : G.names[u]);
     const txt = 'GAPLE! Batu macet, ditutup ' + (G.last ? G.names[G.last.p] : '-') + '. Sisa titik: ' + tot.map((v, u) => nameU(u) + ' ' + v).join(', ') + '.';
     if (G.mode !== 'pair') { gapleSingle(G, tot, pu, txt); return; }
-    if (tot[pu] === lowO) { G.roundOver = {unit: null, pts: 0, why: txt + ' Penutup sama dengan lawan terendah: DRAW, tanpa poin, lanjut ke game berikutnya.'}; nextBalak(G); G.turn = -1; return; }
+    if (tot[pu] === lowO) { G.roundOver = {unit: null, pts: 0, why: txt + ' Penutup sama dengan lawan terendah: DRAW, tanpa poin, lanjut ke game berikutnya.' + pbText(G)}; pairSetCheck(G, null, G.score.slice()); nextBalak(G); G.turn = -1; return; }
     if (tot[pu] < lowO) { roundEnd(G, pu, txt + ' Penutup paling kecil, ' + nameU(pu) + ' menang.'); return; }
     const w = others.find((x) => x[0] === lowO)[1];
     roundEnd(G, w, txt + ' Penutup lebih besar, ' + nameU(w) + ' menang dengan titik penutup × 2.', tot[pu] * 2 + others.filter((x) => x[1] !== w).reduce((a, x) => a + x[0], 0)); return;
@@ -291,12 +292,7 @@ function roundEnd(G, u, why, ptsOverride, bonus) {
   const prev = G.score.slice(); G.score[u] += pts;
   G.roundOver = {unit: u, pts, why: why + ' ' + unitName(G, u) + ' mendapat ' + pts + ' poin' + (ptsOverride != null ? '' : bonus === 'balak' ? ' (sisa lawan ' + base + ' + 50)' : bonus === 'ujung' ? ' (sisa lawan ' + base + ' × 2)' : ' dari sisa batu lawan') + (lose.some((t) => t[0] === 0 && t[1] === 0) ? ' (balak 0 mati = 13)' : '') + '.'};
   if (G.mode !== 'pair') { G.roundOver.why += pbText(G); singleAfterRound(G); nextBalak(G); G.turn = -1; return; }
-  if (G.score[u] >= 101) {
-    const apollo = G.setRound > 1 && prev.every((v, k) => k === u || v === 0); // Apollo tidak berlaku di ronde 1
-    G.sets[u] += apollo ? 2 : 1;
-    G.roundOver.why += apollo ? ' APOLLO! 101 poin saat lawan masih 0 = menang 2 set.' : ' ' + unitName(G, u) + ' menang set ' + G.setNo + '.';
-    afterSet(G, u);
-  }
+  G.roundOver.why += pbText(G); pairSetCheck(G, u, prev);
   nextBalak(G); G.turn = -1;
 }
 function setWin(G, u, why) { if (G.mode !== 'pair') { G.score[u] = Math.max(101, G.score[u]); G.roundOver = {unit: u, pts: 0, why: why.replace('langsung menang set', 'langsung juara')}; G.matchOver = u; G.turn = -1; return; } G.score[u] = 101; G.sets[u] += 1; G.roundOver = {unit: u, pts: 0, why}; afterSet(G, u); nextBalak(G); G.turn = -1; }
@@ -321,6 +317,15 @@ function singleAfterRound(G) {
   if (lead.length === 1) { G.matchOver = lead[0]; G.roundOver.why += ' ' + G.names[lead[0]] + (mx >= 101 ? ' mencapai ' + mx + ' poin' : ' poin tertinggi (' + mx + ') di akhir ronde ' + Math.min(r, 7)) + ', JUARA!'; return; }
   if (r >= 8) { const w = tieBreak(G, lead); G.matchOver = w; G.roundOver.why += ' Poin tertinggi masih sama (' + lead.map((u) => G.names[u]).join(', ') + '). Tie-break sisa titik / jumlah batu / seri: ' + G.names[w] + ' JUARA!'; return; }
   if (r === 7) G.roundOver.why += ' Ronde 7 selesai, poin tertinggi sama (' + lead.map((u) => G.names[u]).join(', ') + '): ronde tambahan dengan balak 0.';
+}
+function pairSetCheck(G, u, prev) {
+  // set dimenangkan tim yang mencapai 101 (bisa juga lewat bonus +7). Bila dua-duanya lewat 101, poin lebih tinggi; sama = pemenang ronde.
+  const mx = Math.max(...G.score); if (mx < 101) return;
+  const w = u !== null && G.score[u] === mx ? u : G.score.indexOf(mx);
+  const apollo = G.setRound > 1 && G.score.every((v, k) => k === w || v === 0); // Apollo tidak berlaku di ronde 1
+  G.sets[w] += apollo ? 2 : 1;
+  G.roundOver.why += apollo ? ' APOLLO! 101 poin saat lawan masih 0 = menang 2 set.' : ' ' + unitName(G, w) + ' menang set ' + G.setNo + '.';
+  afterSet(G, w);
 }
 function afterSet(G, u) { G.score = G.score.map(() => 0); G.setNo++; G.newSet = true; if (G.sets[u] >= 2) G.matchOver = u; }
 function nextBalak(G) { G.round++; G.deadline = 0; if (G.newSet) { G.newSet = false; G.balak = 0; G.setRound = 1; } else { G.balak = (G.balak + 1) % 7; G.setRound = (G.setRound || 1) + 1; } } // balak pembuka kembali ke 0-0 tiap set baru
@@ -515,7 +520,7 @@ function render() {
       '<h2>Atau jadi host</h2><button class="btn ghost" data-a="host">Buat meja baru</button>' +
       '<h2>Main sendiri</h2><button class="btn ghost" data-a="solo">🤖 Latihan lawan bot (bisa tanpa internet)</button>' +
       (resume ? '<button class="btn ghost" style="margin-top:8px" data-a="resume">Lanjutkan meja ' + esc(resume.L.code) + '</button>' : '') +
-      '<p class="note">Kalau keluar atau HP mati, buka lagi link meja dan isi <b>nama yang sama</b> untuk kembali ke kursimu. Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan klub (ORADO): tiap set dibuka balak 0-0, lalu ronde berikutnya balak 1, 2, …; kocok ulang bila ada yang dapat 5–6 balak; putaran kanan, 30 detik per giliran. Habis duluan = total titik sisa lawan (balak 0 mati = 13); habis dengan <b>balak</b> = sisa lawan + 50; <b>dua ujung cocok</b> = sisa lawan × 2. <b>Gaple</b> (batu macet): penutup terkecil menang; sama = draw; penutup lebih besar = lawan menang dengan titik penutup × 2. 7 balak / 1 seri lengkap = menang set otomatis. Set 101 poin, juara 2 set; Apollo (101 saat lawan 0, kecuali ronde 1) = menang 2 set. <b>Sendiri-sendiri:</b> maksimal 7 ronde (balak 0–6), juara = duluan 101 atau poin tertinggi di ronde 7; seri = ronde tambahan balak 0, lalu tie-break sisa titik, jumlah batu, seri batu. Bikin lawan lewat = +7 per lawan. Batu macet: titik terkecil dapat seluruh sisa titik; seri = separuh sisa semua pemain (lebih dari satu seri: 11 poin masing-masing, penutup tidak dapat). Tanpa Apollo.</p>';
+      '<p class="note">Kalau keluar atau HP mati, buka lagi link meja dan isi <b>nama yang sama</b> untuk kembali ke kursimu. Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan klub (ORADO): tiap set dibuka balak 0-0, lalu ronde berikutnya balak 1, 2, …; kocok ulang bila ada yang dapat 5–6 balak; putaran kanan, 30 detik per giliran. Habis duluan = total titik sisa lawan (balak 0 mati = 13); habis dengan <b>balak</b> = sisa lawan + 50; <b>dua ujung cocok</b> = sisa lawan × 2. <b>Gaple</b> (batu macet): penutup terkecil menang; sama = draw; penutup lebih besar = lawan menang dengan titik penutup × 2. 7 balak / 1 seri lengkap = menang set otomatis. Bikin lawan lewat = +7 per lawan (pasangan sendiri lewat tidak dihitung). Set 101 poin, juara 2 set; Apollo (101 saat lawan 0, kecuali ronde 1) = menang 2 set. <b>Sendiri-sendiri:</b> maksimal 7 ronde (balak 0–6), juara = duluan 101 atau poin tertinggi di ronde 7; seri = ronde tambahan balak 0, lalu tie-break sisa titik, jumlah batu, seri batu. Batu macet: titik terkecil dapat seluruh sisa titik; seri = separuh sisa semua pemain (lebih dari satu seri: 11 poin masing-masing, penutup tidak dapat). Tanpa Apollo.</p>';
     return;
   }
   if (v.screen === 'wait') { a.innerHTML = banner + '<div class="card" style="text-align:center;margin-top:30px"><img class="brand" style="width:120px" src="logo.jpg" alt=""><p>' + esc(v.text) + '</p><button class="btn ghost sm" data-a="home">Batal</button></div>'; return; }
