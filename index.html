@@ -57,13 +57,16 @@ input.code{text-transform:uppercase;letter-spacing:6px;font-weight:800;text-alig
 .opp b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .opp small{font-size:11px;color:var(--dim)}
 .backs{display:flex;height:20px;margin:3px 0}.back{width:9px;height:18px;border-radius:2px;background:linear-gradient(90deg,#FFFDF6,#E3D8C2);border:1px solid #8E7E62;box-shadow:1px 1px 0 #6A5C44;margin-right:-2px}
-.t3d{perspective:900px;margin:14px 0 4px}
-.table{position:relative;transform:rotateX(24deg);transform-origin:50% 60%;border-radius:26px;padding:22px 10px 26px;
+.t3d{perspective:1100px;margin:16px -6px 6px}
+.table{position:relative;transform:rotateX(14deg);transform-origin:50% 70%;border-radius:28px;padding:30px 12px 30px;min-height:min(46vh,340px);display:flex;align-items:center;justify-content:center;
  background:radial-gradient(ellipse at 50% 40%,#17A06E 0%,#0E7A52 45%,#08482F 100%);
  border:12px solid transparent;background-clip:padding-box;
  box-shadow:0 0 0 12px #5A0E18,0 0 0 14px var(--acc),inset 0 0 40px rgba(0,0,0,.55),0 30px 40px rgba(0,0,0,.6),0 14px 0 2px #2A0609}
 .table::before{content:'';position:absolute;inset:0;border-radius:16px;background:repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.025) 0 2px,transparent 2px 4px);pointer-events:none}
-.table .chain{filter:drop-shadow(0 6px 4px rgba(0,0,0,.45))}
+.snake{display:inline-flex;flex-direction:column;gap:12px;align-items:stretch;margin:0 auto}
+.srow{display:flex;align-items:center;gap:3px;justify-content:flex-start}.srow.rev{flex-direction:row-reverse}
+.endtag{position:relative;display:inline-block;line-height:0}.endtag::after{content:attr(data-t);position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:10px;line-height:1.3;font-weight:800;color:#1A1300;background:var(--acc);border-radius:6px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.snake .dt svg{filter:drop-shadow(0 5px 3px rgba(0,0,0,.5))}
 .ends{transform:none}
 .chain{display:flex;align-items:center;justify-content:center;gap:2px;overflow-x:auto}
 .gap{font-size:12px;color:#D6F2E4;font-weight:800;padding:0 6px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)}
@@ -351,6 +354,28 @@ function act(a) { const m = {t: 'act', id: ME.id, a}; if (NET.host) hostHandle(m
 function sendNext() { const m = {t: 'next', id: ME.id}; if (NET.host) hostHandle(m); else NET.send(m); }
 
 /* ---------------- TAMPILAN ---------------- */
+// Semua batu di meja ditampilkan berliku seperti ular (baris kiri→kanan, lalu kanan→kiri, dst.)
+function snakeBoard(ch) {
+  const avail = Math.max(240, Math.min(540, ($('app') ? $('app').clientWidth : 360) - 60));
+  const gapPx = 3;
+  let sz = 1.1, rows;
+  const width = (t, z) => (t[0] === t[1] ? 40 : 80) * .62 * z + gapPx;
+  for (;;) {
+    rows = []; let cur = [], w = 0;
+    ch.forEach((t) => { const tw = width(t, sz); if (cur.length && w + tw > avail) { rows.push(cur); cur = []; w = 0; } cur.push(t); w += tw; });
+    if (cur.length) rows.push(cur);
+    if (rows.length <= 4 || sz <= .62) break;
+    sz = Math.max(.62, sz - .08);
+  }
+  let idx = 0; const last = ch.length - 1;
+  return '<div class="snake">' + rows.map((r, k) => {
+    const rev = k % 2 === 1;
+    return '<div class="srow' + (rev ? ' rev' : '') + '">' + r.map((t) => {
+      const i = idx++; const tl = tile(rev ? t[1] : t[0], rev ? t[0] : t[1], t[0] !== t[1], '', undefined, sz);
+      return last > 0 && (i === 0 || i === last) ? '<span class="endtag' + (i === 0 ? ' l' : ' r') + '" data-t="' + (i === 0 ? '◀ kiri' : 'kanan ▶') + '">' + tl + '</span>' : tl;
+    }).join('') + '</div>';
+  }).join('') + '</div>';
+}
 function render() {
   setTimeout(chatBtnUI, 0);
   const a = $('app'); const v = VIEW;
@@ -396,7 +421,7 @@ function render() {
     const opp = (p) => { const n = s.counts[p]; const mate = s.mode === 'pair' && me >= 0 && p % 2 === me % 2; return '<div class="opp' + (s.turn === p && !s.roundOver ? ' on' : '') + '"><b>' + esc(s.names[p]) + '</b><small>' + (s.bots[p] ? 'bot' : 'pemain') + (mate ? ' · kawan' : '') + '</small><div class="backs">' + '<span class="back"></span>'.repeat(n) + '</div><small>' + n + ' batu' + (s.passed[p].length ? ' · lewat di ' + Array.from(new Set(s.passed[p])).join(',') : '') + '</small></div>'; };
     const ch = s.chain, e = ch.length ? [ch[0][0], ch[ch.length - 1][1]] : null;
     const shw = (t) => tile(t[0], t[1], t[0] !== t[1], '', undefined, 1.12);
-    const board = !ch.length ? '<p style="text-align:center;margin:14px 0;color:#D6F2E4;text-shadow:0 1px 2px rgba(0,0,0,.6)">Meja kosong. Ronde ' + s.round + ' dibuka balak ' + s.balak + '.</p>' : ch.length <= 5 ? '<div class="chain">' + ch.map(shw).join('') + '</div>' : '<div class="chain">' + ch.slice(0, 2).map(shw).join('') + '<span class="gap">··· ' + (ch.length - 4) + ' ···</span>' + ch.slice(-2).map(shw).join('') + '</div>';
+    const board = !ch.length ? '<p style="text-align:center;margin:40px 0;color:#D6F2E4;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.6)">Meja kosong. Ronde ' + s.round + ' dibuka balak ' + s.balak + '.</p>' : snakeBoard(ch, s.last);
     const hand = v.hand.map((t, i) => { const ok = plays[i] && plays[i].length; return tile(t[0], t[1], false, ok ? 'ok' : (my ? 'no' : ''), ok ? 'data-a="play" data-i="' + i + '"' : 'disabled', 1.2); }).join('');
     const left = s.left ? Math.max(0, s.left - Math.round((Date.now() - v.at) / 1000)) : 0;
     let ctrl = '';
