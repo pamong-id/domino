@@ -33,6 +33,7 @@ h2{font-size:16px;margin:18px 0 8px}
 input.in{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 14px;font-size:17px}
 input.code{text-transform:uppercase;letter-spacing:6px;font-weight:800;text-align:center;font-size:22px}
 .row{display:flex;gap:10px;align-items:center}
+.row>.in{flex:1;min-width:0}.row>.btn{flex:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .logo{font-size:40px;line-height:1}
 .brand{display:block;margin:4px auto 6px;width:min(210px,58vw);height:auto;border-radius:50%;filter:drop-shadow(0 10px 24px rgba(179,23,43,.35))}
@@ -117,6 +118,19 @@ button.dt{transition:transform .12s}
 .vnb{border:0;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;font-weight:700;padding:6px 12px;margin-top:2px}
 #bubble{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));max-width:88%;background:#5A1420;color:#fff;border:1px solid var(--acc);border-radius:14px;padding:8px 14px;font-size:14px;z-index:7;opacity:0;transition:opacity .25s;pointer-events:none}
 #bubble.on{opacity:1}#bubble b{color:var(--acc2)}
+#mSheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+#mSheet.on{display:flex}
+#mSheet .mbox{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#mSheet .mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#mSheet .mlist{overflow:auto;flex:1;margin:8px 0;display:flex;flex-direction:column;gap:6px;min-height:120px}
+.mrow{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);text-align:left;font-size:16px;width:100%}
+.mrow.me{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.mrow .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .tag{font-size:11px;color:var(--dim)}
+.mib{background:none;border:1px solid var(--line);border-radius:10px;color:var(--ink);min-width:38px;min-height:36px;font-size:15px}
+.mib.bad{color:var(--bad)}.mib.ok{color:var(--ok)}
+.memline{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:13px;color:var(--mut)}
+.memline button{background:none;border:0;color:var(--acc2);font-weight:700;font-size:13px;padding:4px}
 </style>
 </head>
 <body>
@@ -127,6 +141,7 @@ button.dt{transition:transform .12s}
 </defs></svg>
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast" role="status"></div>
+<div id="mSheet" role="dialog" aria-label="Daftar anggota"><div class="mbox" id="mBody"></div></div>
 <button id="chatBtn" aria-label="Buka chat">💬</button>
 <div id="bubble" aria-live="polite"></div>
 <div id="chatBox" role="dialog" aria-label="Chat meja">
@@ -467,7 +482,8 @@ function render() {
     const qcode = (new URLSearchParams(location.search).get('meja') || '').toUpperCase();
     a.innerHTML = banner + '<img class="brand" src="logo.jpg" alt="Dadap Domino Club" width="210" height="210"><p class="mut" style="text-align:center;margin:0 0 6px;font-size:14px">Main domino online bareng anggota klub</p>' +
       (v.err ? '<div class="banner" style="background:#4A1630;border-color:#8A2A55;color:#FFC2D6">' + esc(v.err) + '</div>' : '') +
-      '<h2>Nama kamu</h2><input class="in" id="nm" maxlength="14" placeholder="misal: Dhika" value="' + esc(ME.name) + '">' +
+      '<h2>Nama kamu</h2><div class="row"><input class="in" id="nm" style="flex:1;min-width:0" maxlength="16" placeholder="misal: Dhika" value="' + esc(ME.name) + '"><button class="btn" style="width:auto;padding:0 16px;white-space:nowrap;flex:none" data-a="mpick">👥 Pilih</button></div>' +
+      (() => { const me = memMe(); return me && me.name === ME.name ? '<div class="memline">✓ Anggota klub' + (me.status === 'pending' ? ' (menunggu admin)' : '') + '<button data-a="medit">✎ Ubah nama</button></div>' : '<div class="memline"><span>Anggota: ketuk <b>Pilih</b> lalu cari namamu. Belum ada? Daftar di sana.</span></div>'; })() +
       (qcode ? '<h2>Diundang ke meja ' + esc(qcode) + '</h2><button class="btn" data-a="joinq" data-c="' + esc(qcode) + '">Gabung meja ' + esc(qcode) + '</button>' : '') +
       '<h2>Gabung meja teman</h2><div class="row"><input class="in code" id="cd" maxlength="4" placeholder="KODE" value=""><button class="btn" style="width:auto;padding:0 22px" data-a="join">Gabung</button></div>' +
       '<h2>Atau jadi host</h2><button class="btn ghost" data-a="host">Buat meja baru</button>' +
@@ -564,7 +580,7 @@ const CHIPS = ['Gaple! 😎', 'Mati kau 😂', 'Ampun bang 🙏', 'Lewat lagi? �
 function chatAdd(m) {
   if (!m || !m.k || CHAT.log.some((x) => x.k === m.k)) return false;
   const vn = typeof m.vn === 'string' && m.vn.indexOf('data:audio/') === 0 && m.vn.length < 240000 ? m.vn : null;
-  CHAT.log.push({k: m.k, id: m.id, name: String(m.name || '').slice(0, 14), text: String(m.text || '').slice(0, 120), ts: m.ts || Date.now(), vn, dur: +m.dur || 0, vnGone: !!m.vnGone});
+  CHAT.log.push({k: m.k, id: m.id, name: String(m.name || '').slice(0, 16), text: String(m.text || '').slice(0, 120), ts: m.ts || Date.now(), vn, dur: +m.dur || 0, vnGone: !!m.vnGone});
   if (CHAT.log.filter((x) => x.vn).length > 12) { const old = CHAT.log.find((x) => x.vn); old.vn = null; old.vnGone = true; }
   CHAT.log.sort((a, b) => a.ts - b.ts); if (CHAT.log.length > 40) CHAT.log = CHAT.log.slice(-40);
   if (NET.host) hostBroadcastChat();
@@ -653,7 +669,9 @@ setInterval(() => { const el = $('tmr'); if (el && VIEW.screen === 'game' && VIE
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-a]'); if (!b) return; const d = b.dataset, k = d.a;
-  const needName = () => { const n = ($('nm') ? $('nm').value : ME.name).trim().slice(0, 14); if (!n) { toast('Isi nama dulu'); if ($('nm')) $('nm').focus(); return false; } ME.name = n; localStorage.setItem('dk.name', n); return true; };
+  const needName = () => { const n = ($('nm') ? $('nm').value : ME.name).trim().slice(0, 16); { const me = memMe(); if (!me || me.name !== n) { const f = MEM.list.find((x) => x.name.toLowerCase() === n.toLowerCase()); MEM.mid = f ? f.id : 0; memSave(); } } if (!n) { toast('Isi nama dulu'); if ($('nm')) $('nm').focus(); return false; } ME.name = n; localStorage.setItem('dk.name', n); return true; };
+  if (k === 'mpick') { memOpen('list'); return; }
+  if (k === 'medit') { memOpen('edit'); return; }
   if (k === 'host') { if (needName()) hostCreate(); }
   else if (k === 'solo') { if (needName()) hostCreate(null, true); }
   else if (k === 'resume') { if (!needName()) return; try { hostCreate(JSON.parse(localStorage.getItem('dk.host'))); } catch (e) { toast('Data meja rusak'); } }
@@ -689,7 +707,141 @@ let quitAsk = 0;
 function confirmQuit() { if (NET.host && L && L.started && Date.now() - quitAsk > 3000) { quitAsk = Date.now(); toast('Kamu host. Keluar = meja bubar. Ketuk sekali lagi untuk keluar.'); return false; } return true; }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cd') document.querySelector('[data-a="join"]').click(); });
 window.addEventListener('beforeunload', (e) => { if (NET.host && L && L.started) { e.preventDefault(); e.returnValue = ''; } });
+/* ---------------- daftar anggota (Supabase database, bukan realtime) ---------------- */
+const MEM = {
+  list: (() => { try { return JSON.parse(localStorage.getItem('dk.members') || '[]'); } catch (e) { return []; } })(),
+  mid: +(localStorage.getItem('dk.mid') || 0),
+  toks: (() => { try { return JSON.parse(localStorage.getItem('dk.mtoks') || '{}'); } catch (e) { return {}; } })(),
+  pin: sessionStorage.getItem('dk.pin') || '', v: 'list', q: '', edit: null, del: 0, busy: false, loaded: false
+};
+function memSave() { localStorage.setItem('dk.members', JSON.stringify(MEM.list)); localStorage.setItem('dk.mid', String(MEM.mid || '')); localStorage.setItem('dk.mtoks', JSON.stringify(MEM.toks)); }
+async function rest(path, body) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, {method: body ? 'POST' : 'GET', headers: {apikey: SUPABASE_KEY, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.code)) || ('HTTP ' + r.status));
+  return j;
+}
+function memErr(e) {
+  const m = String(e && e.message || e);
+  if (/duplicate|unique/i.test(m)) return 'Nama itu sudah dipakai anggota lain';
+  if (/check constraint|violates check/i.test(m)) return 'Nama harus 2–16 huruf';
+  if (/locked/.test(m)) return 'Terlalu banyak salah PIN. Coba lagi 15 menit lagi.';
+  if (/too_many_pending/.test(m)) return 'Antrean pendaftaran penuh, hubungi admin';
+  if (/not_owner/.test(m)) return 'Nama ini bukan milik HP ini';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Tidak ada internet';
+  return 'Gagal: ' + m;
+}
+async function memLoad() {
+  if (!ONLINE) return;
+  try { MEM.list = await rest('members?select=id,name,status&order=name.asc'); MEM.loaded = true; memSave(); if (MEM.mid) { const me = MEM.list.find((x) => x.id === MEM.mid); if (me && me.name !== ME.name && VIEW.screen === 'home') { ME.name = me.name; localStorage.setItem('dk.name', me.name); } } }
+  catch (e) { /* offline: pakai cache */ }
+  if (VIEW.screen === 'home') render();
+  if ($('mSheet').classList.contains('on')) { if (MEM.v === 'list' && $('mList')) $('mList').innerHTML = memRows(); else if (MEM.v === 'admin' && !MEM.edit) memRender(); }
+}
+const memMe = () => MEM.list.find((x) => x.id === MEM.mid);
+function memOpen(v) { MEM.v = v || 'list'; MEM.q = ''; MEM.edit = null; $('mSheet').classList.add('on'); memRender(); memLoad(); }
+function memClose() { $('mSheet').classList.remove('on'); if (VIEW.screen === 'home') render(); }
+function memUse(m) { MEM.mid = m.id; ME.name = m.name; localStorage.setItem('dk.name', m.name); memSave(); }
+function memRows() {
+  const q = MEM.q.trim().toLowerCase();
+  const act = MEM.list.filter((m) => m.status === 'active' && (!q || m.name.toLowerCase().includes(q)));
+  const mine = MEM.list.filter((m) => m.status === 'pending' && MEM.toks[m.id]);
+  let h = mine.map((m) => '<button class="mrow' + (m.id === MEM.mid ? ' me' : '') + '" data-m="use" data-id="' + m.id + '"><span class="nm">' + esc(m.name) + '</span><span class="tag">menunggu admin</span></button>').join('');
+  h += act.map((m) => '<button class="mrow' + (m.id === MEM.mid ? ' me' : '') + '" data-m="use" data-id="' + m.id + '"><span class="nm">' + esc(m.name) + '</span>' + (MEM.toks[m.id] ? '<span class="tag">HP ini</span>' : '') + (m.id === MEM.mid ? '<span class="tag">✓</span>' : '') + '</button>').join('');
+  if (!h) h = '<p class="dim" style="text-align:center">' + (MEM.list.length ? 'Nama tidak ketemu. Daftar sebagai anggota baru di bawah.' : (MEM.loaded ? 'Belum ada anggota.' : 'Memuat daftar…')) + '</p>';
+  return h;
+}
+function memAdminRows() {
+  const pend = MEM.list.filter((m) => m.status === 'pending'), act = MEM.list.filter((m) => m.status === 'active');
+  const row = (m) => MEM.edit === m.id
+    ? '<div class="mrow"><input class="in" id="mEd" maxlength="16" value="' + esc(m.name) + '" style="min-height:38px;font-size:15px"><button class="mib ok" data-m="arename" data-id="' + m.id + '">✓</button><button class="mib" data-m="noedit">✕</button></div>'
+    : '<div class="mrow"><span class="nm">' + esc(m.name) + '</span>' +
+      (m.status === 'pending' ? '<button class="mib ok" data-m="approve" data-id="' + m.id + '" title="Setujui">✓</button>' : '') +
+      '<button class="mib" data-m="aedit" data-id="' + m.id + '" title="Ubah nama">✎</button>' +
+      '<button class="mib" data-m="areset" data-id="' + m.id + '" title="Lepas klaim HP">↺</button>' +
+      '<button class="mib bad" data-m="adel" data-id="' + m.id + '" title="Hapus">' + (MEM.del === m.id ? 'Yakin?' : '🗑') + '</button></div>';
+  return (pend.length ? '<b class="mut">Menunggu persetujuan (' + pend.length + ')</b>' + pend.map(row).join('') : '<p class="dim" style="margin:0">Tidak ada pendaftar baru.</p>') +
+    '<b class="mut" style="margin-top:8px">Anggota (' + act.length + ')</b>' + act.map(row).join('');
+}
+function memRender() {
+  const b = $('mBody'); const v = MEM.v; const me = memMe();
+  if (v === 'list') {
+    b.innerHTML = '<div class="mhead"><b>👥 Pilih namamu</b><button class="btn ghost sm" data-m="close">Tutup</button></div>' +
+      '<input class="in" id="mQ" placeholder="Cari nama…" autocomplete="off" value="' + esc(MEM.q) + '">' +
+      '<div class="mlist" id="mList">' + memRows() + '</div>' +
+      '<div class="grid2"><button class="btn ghost sm" style="width:100%" data-m="reg">＋ Daftar baru</button><button class="btn ghost sm" style="width:100%" data-m="edit"' + (me ? '' : ' disabled') + '>✎ Ubah namaku</button></div>' +
+      '<button class="btn ghost sm" style="width:100%;margin-top:8px;border:0;color:var(--dim)" data-m="admin">🔑 Admin</button>';
+  } else if (v === 'reg' || v === 'edit') {
+    const isReg = v === 'reg';
+    b.innerHTML = '<div class="mhead"><b>' + (isReg ? '＋ Daftar anggota baru' : '✎ Ubah namaku') + '</b><button class="btn ghost sm" data-m="back">Kembali</button></div>' +
+      '<p class="mut" style="margin:0 0 8px;font-size:14px">' + (isReg ? 'Tulis nama panggilan di klub (2–16 huruf). Admin akan menyetujui, sementara itu kamu tetap bisa main pakai nama ini.' : 'Nama baru akan tampil di daftar anggota dan di meja.') + '</p>' +
+      '<input class="in" id="mName" maxlength="16" placeholder="Nama panggilan" value="' + esc(isReg ? '' : (me ? me.name : '')) + '">' +
+      '<button class="btn" style="margin-top:10px" data-m="' + (isReg ? 'doreg' : 'doedit') + '"' + (MEM.busy ? ' disabled' : '') + '>' + (isReg ? 'Daftar' : 'Simpan') + '</button>';
+    setTimeout(() => { const i = $('mName'); if (i) i.focus(); }, 50);
+  } else if (v === 'pin') {
+    b.innerHTML = '<div class="mhead"><b>🔑 Masuk admin</b><button class="btn ghost sm" data-m="back">Kembali</button></div>' +
+      '<input class="in" id="mPin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN admin" autocomplete="off">' +
+      '<button class="btn" style="margin-top:10px" data-m="dopin">Masuk</button>';
+    setTimeout(() => { const i = $('mPin'); if (i) i.focus(); }, 50);
+  } else if (v === 'admin') {
+    b.innerHTML = '<div class="mhead"><b>🔑 Kelola anggota</b><div class="row" style="gap:6px"><button class="btn ghost sm" data-m="logout">Keluar admin</button><button class="btn ghost sm" data-m="back">Kembali</button></div></div>' +
+      '<div class="row"><input class="in" id="mAdd" maxlength="16" placeholder="Tambah anggota" style="min-height:42px"><button class="btn sm" data-m="aadd">Tambah</button></div>' +
+      '<div class="mlist" id="mList">' + memAdminRows() + '</div>' +
+      '<p class="note" style="margin-top:4px">✓ setujui · ✎ ubah nama · ↺ lepas klaim HP (kalau anggota ganti HP) · 🗑 hapus (ketuk 2×)</p>';
+  }
+}
+async function memDo(k, d) {
+  const id = +d.id || 0; const m = MEM.list.find((x) => x.id === id);
+  try {
+    if (k === 'close') memClose();
+    else if (k === 'back') { MEM.v = MEM.v === 'admin' || MEM.v === 'pin' || MEM.v === 'reg' || MEM.v === 'edit' ? 'list' : 'list'; MEM.edit = null; memRender(); }
+    else if (k === 'use') { if (m) { memUse(m); toast('Main sebagai ' + m.name); memClose(); } }
+    else if (k === 'reg') { MEM.v = 'reg'; memRender(); }
+    else if (k === 'edit') { MEM.v = 'edit'; memRender(); }
+    else if (k === 'doreg') {
+      const n = ($('mName').value || '').trim(); if (n.length < 2) { toast('Nama minimal 2 huruf'); return; }
+      MEM.busy = true; const r = await rest('rpc/member_register', {p_name: n}); MEM.busy = false;
+      MEM.toks[r.id] = r.tok; MEM.list.push({id: r.id, name: r.name, status: r.status}); memUse(r); toast('Terdaftar! Menunggu persetujuan admin.'); MEM.v = 'list'; memClose(); memLoad();
+    }
+    else if (k === 'doedit') {
+      const me = memMe(); if (!me) return; const n = ($('mName').value || '').trim(); if (n.length < 2) { toast('Nama minimal 2 huruf'); return; }
+      if (n === me.name) { MEM.v = 'list'; memRender(); return; }
+      MEM.busy = true;
+      if (!MEM.toks[me.id]) { const c = await rest('rpc/member_claim', {p_id: me.id}); if (!c) { MEM.busy = false; toast('Nama ini sudah dipakai di HP lain. Minta admin tekan ↺ untuk nama ini.'); return; } MEM.toks[me.id] = c.tok; memSave(); }
+      const r = await rest('rpc/member_rename', {p_id: me.id, p_tok: MEM.toks[me.id], p_name: n}); MEM.busy = false;
+      me.name = r.name; memUse(me); toast('Nama diganti jadi ' + r.name); MEM.v = 'list'; memClose(); memLoad();
+    }
+    else if (k === 'admin') { MEM.v = MEM.pin ? 'admin' : 'pin'; memRender(); }
+    else if (k === 'dopin') {
+      const p = ($('mPin').value || '').trim(); const r = await rest('rpc/admin_act', {p_pin: p, p_act: 'check'});
+      if (r && r.error) { toast('PIN salah'); return; }
+      MEM.pin = p; sessionStorage.setItem('dk.pin', p); MEM.v = 'admin'; memRender(); memLoad();
+    }
+    else if (k === 'logout') { MEM.pin = ''; sessionStorage.removeItem('dk.pin'); MEM.v = 'list'; memRender(); }
+    else if (k === 'aedit') { MEM.edit = id; memRender(); setTimeout(() => { const i = $('mEd'); if (i) { i.focus(); i.select(); } }, 30); }
+    else if (k === 'noedit') { MEM.edit = null; memRender(); }
+    else if (k === 'adel' && MEM.del !== id) { MEM.del = id; memRender(); setTimeout(() => { if (MEM.del === id) { MEM.del = 0; if (MEM.v === 'admin') memRender(); } }, 3000); }
+    else if (['approve', 'arename', 'areset', 'adel', 'aadd'].includes(k)) {
+      const act = {approve: 'approve', arename: 'rename', areset: 'reset', adel: 'delete', aadd: 'add'}[k];
+      const name = k === 'arename' ? ($('mEd').value || '').trim() : k === 'aadd' ? ($('mAdd').value || '').trim() : null;
+      if ((k === 'arename' || k === 'aadd') && (!name || name.length < 2)) { toast('Nama minimal 2 huruf'); return; }
+      const r = await rest('rpc/admin_act', {p_pin: MEM.pin, p_act: act, p_id: id || null, p_name: name});
+      if (r && r.error) { MEM.pin = ''; sessionStorage.removeItem('dk.pin'); MEM.v = 'pin'; memRender(); toast('PIN tidak berlaku, masuk lagi'); return; }
+      MEM.edit = null; MEM.del = 0;
+      if (k === 'areset') delete MEM.toks[id];
+      if (k === 'arename' && id === MEM.mid) { ME.name = name; localStorage.setItem('dk.name', name); }
+      if (k === 'adel' && id === MEM.mid) MEM.mid = 0;
+      toast({approve: 'Disetujui', arename: 'Nama diubah', areset: 'Klaim HP dilepas', adel: 'Dihapus', aadd: 'Anggota ditambah'}[k]);
+      await memLoad();
+    }
+  } catch (e) { MEM.busy = false; toast(memErr(e)); if (MEM.v !== 'admin') memRender(); }
+}
+$('mSheet').addEventListener('click', (e) => { if (e.target.id === 'mSheet') { memClose(); return; } const b = e.target.closest('[data-m]'); if (b && !b.disabled) memDo(b.dataset.m, b.dataset); });
+$('mSheet').addEventListener('input', (e) => { if (e.target.id === 'mQ') { MEM.q = e.target.value; $('mList').innerHTML = memRows(); } });
+$('mSheet').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const map = {mName: MEM.v === 'reg' ? 'doreg' : 'doedit', mPin: 'dopin', mAdd: 'aadd', mEd: 'arename'}; const k = map[e.target.id]; if (k) memDo(k, {id: MEM.edit || ''}); });
+
 render();
+memLoad();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
