@@ -63,6 +63,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;font-weight:800;text-alig
  border:12px solid transparent;background-clip:padding-box;
  box-shadow:0 0 0 12px #5A0E18,0 0 0 14px var(--acc),inset 0 0 40px rgba(0,0,0,.55),0 30px 40px rgba(0,0,0,.6),0 14px 0 2px #2A0609}
 .table::before{content:'';position:absolute;inset:0;border-radius:16px;background:repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.025) 0 2px,transparent 2px 4px);pointer-events:none}
+.board2{position:relative;margin:0 auto}.bt{position:absolute;display:block;line-height:0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}.bt svg{display:block}.bt.c0{filter:drop-shadow(0 0 5px rgba(217,164,65,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.etag{position:absolute;left:50%;top:-12px;transform:translateX(-50%);z-index:2}.etag::after{content:attr(data-t);font-size:10px;line-height:1.3;font-weight:800;color:#1A1300;background:var(--acc);border-radius:6px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4);display:block}
 .snake{display:inline-flex;flex-direction:column;gap:12px;align-items:stretch;margin:0 auto}
 .srow{display:flex;align-items:center;gap:3px;justify-content:flex-start}.srow.rev{flex-direction:row-reverse}
 .endtag{position:relative;display:inline-block;line-height:0}.endtag::after{content:attr(data-t);position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:10px;line-height:1.3;font-weight:800;color:#1A1300;background:var(--acc);border-radius:6px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
@@ -169,6 +171,12 @@ function tile(a, b, horiz, cls, attrs, sz) {
     line + (horiz ? half(a, 0, 0) + half(b, 40, 0) : half(a, 0, 0) + half(b, 0, 40)) + '</svg>';
   return attrs !== undefined ? '<button class="dt ' + (cls || '') + '" ' + attrs + ' aria-label="batu ' + a + '-' + b + '">' + svg + '</button>' : '<span class="dt">' + svg + '</span>';
 }
+function tileSvg(a, b, horiz, wPx, hPx) {
+  const D = 7, w = horiz ? 80 : 40, h = horiz ? 40 : 80;
+  const half = (n, ox, oy) => (PIP[n] || []).map((q) => '<circle cx="' + (ox + q[0]) + '" cy="' + (oy + q[1]) + '" r="4.6" fill="url(#gPip)"/><circle cx="' + (ox + q[0] - 1.2) + '" cy="' + (oy + q[1] - 1.4) + '" r="1.3" fill="rgba(255,255,255,.55)"/>').join('');
+  const line = horiz ? '<line x1="40" y1="6" x2="40" y2="34" stroke="#7A6A50" stroke-width="1.6"/>' : '<line x1="6" y1="40" x2="34" y2="40" stroke="#7A6A50" stroke-width="1.6"/>';
+  return '<svg viewBox="0 0 ' + w + ' ' + (h + D) + '" width="' + wPx.toFixed(1) + '" height="' + hPx.toFixed(1) + '" preserveAspectRatio="none" aria-hidden="true"><rect x=".5" y="' + D + '" width="' + (w - 1) + '" height="' + (h - 1) + '" rx="6" fill="url(#gSide)"/><rect x=".5" y=".5" width="' + (w - 1) + '" height="' + (h - 1) + '" rx="6" fill="url(#gFace)" stroke="#A8997A" stroke-width="1"/>' + line + (horiz ? half(a, 0, 0) + half(b, 40, 0) : half(a, 0, 0) + half(b, 0, 40)) + '</svg>';
+}
 const pip = (t) => (t[0] === 0 && t[1] === 0 ? 13 : t[0] + t[1]);
 const BOTN = ['Bot Tubruk', 'Bot Susu', 'Bot Jahe'];
 const unitOf = (G, p) => (G.mode === 'pair' ? p % 2 : p);
@@ -202,8 +210,8 @@ function deal(G) {
 }
 function place(G, p, i, side) {
   const t = G.hands[p].splice(i, 1)[0];
-  if (!G.chain.length) G.chain.push([t[0], t[1]]);
-  else if (side === 'L') { const e = G.chain[0][0]; G.chain.unshift(t[1] === e ? [t[0], t[1]] : [t[1], t[0]]); }
+  if (!G.chain.length) { G.chain.push([t[0], t[1]]); G.c0 = 0; }
+  else if (side === 'L') { G.c0 = (G.c0 || 0) + 1; const e = G.chain[0][0]; G.chain.unshift(t[1] === e ? [t[0], t[1]] : [t[1], t[0]]); }
   else { const e = G.chain[G.chain.length - 1][1]; G.chain.push(t[0] === e ? [t[0], t[1]] : [t[1], t[0]]); }
   G.passes = 0; G.last = {p, t, side};
   G.msg = G.names[p] + ' memasang ' + t[0] + '-' + t[1] + '.';
@@ -261,7 +269,7 @@ function armTimer(G) { G.deadline = G.turn >= 0 && !G.bots[G.turn] ? Date.now() 
 let L = null, G = null, hostTick = 0, botT = 0;
 function hostSave() { try { localStorage.setItem('dk.host', JSON.stringify({L, G, at: Date.now()})); } catch (e) {} }
 function pubState() {
-  return {mode: G.mode, names: G.names, bots: G.bots, ids: G.ids, counts: G.hands.map((h) => h.length), chain: G.chain, turn: G.turn, balak: G.balak, round: G.round, score: G.score, sets: G.sets, setNo: G.setNo, msg: G.msg, roundOver: G.roundOver, matchOver: G.matchOver, passed: G.passed, left: G.deadline ? Math.max(0, Math.round((G.deadline - Date.now()) / 1000)) : 0, host: ME.id};
+  return {mode: G.mode, names: G.names, bots: G.bots, ids: G.ids, counts: G.hands.map((h) => h.length), chain: G.chain, c0: G.c0 || 0, turn: G.turn, balak: G.balak, round: G.round, score: G.score, sets: G.sets, setNo: G.setNo, msg: G.msg, roundOver: G.roundOver, matchOver: G.matchOver, passed: G.passed, left: G.deadline ? Math.max(0, Math.round((G.deadline - Date.now()) / 1000)) : 0, host: ME.id};
 }
 function hostBroadcast() {
   if (!L) return;
@@ -347,6 +355,7 @@ function clientHandle(m) {
 function onLobby(Lb) { VIEW = {screen: 'lobby', L: Lb}; render(); }
 function onState(s, hand) {
   const was = VIEW.screen === 'game' ? VIEW : null;
+  try { sfxState(was ? was.s : null, s); } catch (e) {}
   VIEW = {screen: 'game', s, hand: hand || [], pick: was && was.pick !== null && was.s.turn === s.turn && was.s.chain.length === s.chain.length ? was.pick : null, at: Date.now()};
   render();
 }
@@ -354,27 +363,54 @@ function act(a) { const m = {t: 'act', id: ME.id, a}; if (NET.host) hostHandle(m
 function sendNext() { const m = {t: 'next', id: ME.id}; if (NET.host) hostHandle(m); else NET.send(m); }
 
 /* ---------------- TAMPILAN ---------------- */
-// Semua batu di meja ditampilkan berliku seperti ular (baris kiri→kanan, lalu kanan→kiri, dst.)
-function snakeBoard(ch) {
-  const avail = Math.max(240, Math.min(540, ($('app') ? $('app').clientWidth : 360) - 60));
-  const gapPx = 3;
-  let sz = 1.1, rows;
-  const width = (t, z) => (t[0] === t[1] ? 40 : 80) * .62 * z + gapPx;
-  for (;;) {
-    rows = []; let cur = [], w = 0;
-    ch.forEach((t) => { const tw = width(t, sz); if (cur.length && w + tw > avail) { rows.push(cur); cur = []; w = 0; } cur.push(t); w += tw; });
-    if (cur.length) rows.push(cur);
-    if (rows.length <= 4 || sz <= .62) break;
-    sz = Math.max(.62, sz - .08);
-  }
-  let idx = 0; const last = ch.length - 1;
-  return '<div class="snake">' + rows.map((r, k) => {
-    const rev = k % 2 === 1;
-    return '<div class="srow' + (rev ? ' rev' : '') + '">' + r.map((t) => {
-      const i = idx++; const tl = tile(rev ? t[1] : t[0], rev ? t[0] : t[1], t[0] !== t[1], '', undefined, sz);
-      return last > 0 && (i === 0 || i === last) ? '<span class="endtag' + (i === 0 ? ' l' : ' r') + '" data-t="' + (i === 0 ? '◀ kiri' : 'kanan ▶') + '">' + tl + '</span>' : tl;
-    }).join('') + '</div>';
-  }).join('') + '</div>';
+// Susunan meja ala aturan ORADO: balak pembuka di tengah (melintang), lalu batu menempel ke kiri dan ke kanan.
+// Balak dipasang melintang. Saat sampai tepi meja, barisan berbelok (lengan kanan ke bawah, lengan kiri ke atas) lalu berbalik arah.
+const MAXX = 7.5;
+function layoutChain(ch, c0) {
+  c0 = Math.max(0, Math.min(ch.length - 1, c0 || 0));
+  const out = []; const center = ch[c0];
+  const cdbl = center[0] === center[1];
+  out.push(cdbl ? {a: center[0], b: center[1], h: false, x1: -.5, x2: .5, y1: -1, y2: 1, k: c0} : {a: center[0], b: center[1], h: true, x1: -1, x2: 1, y1: -.5, y2: .5, k: c0});
+  const arm = (tiles, sign) => {
+    // sign +1 = lengan kanan (berbelok ke bawah), -1 = lengan kiri (berbelok ke atas)
+    let dir = sign, line = 0, edge = cdbl ? .5 * sign : 1 * sign, lastLo = cdbl ? 1 : .5, lastHi = cdbl ? -1 : -.5;
+    tiles.forEach((tt) => {
+      const m = tt.m, o = tt.o, dbl = m === o, w = dbl ? 1 : 2;
+      const fits = dir > 0 ? edge + w <= MAXX : edge - w >= -MAXX;
+      if (fits) {
+        let x1 = dir > 0 ? edge : edge - w, x2 = x1 + w;
+        if (dbl) out.push({a: o, b: o, h: false, x1, x2, y1: line - 1, y2: line + 1, k: tt.k});
+        else out.push({a: dir > 0 ? m : o, b: dir > 0 ? o : m, h: true, x1, x2, y1: line - .5, y2: line + .5, k: tt.k});
+        edge += dir * w; lastLo = dbl ? line + 1 : line + .5; lastHi = dbl ? line - 1 : line - .5;
+      } else {
+        // belokan: batu tegak menempel di bawah/atas ujung yang terbuka
+        const cx1 = dir > 0 ? edge - 1 : edge, cx2 = cx1 + 1;
+        if (sign > 0) { const y1 = lastLo; out.push({a: m, b: o, h: false, x1: cx1, x2: cx2, y1, y2: y1 + 2, k: tt.k}); line = y1 + 1.5; lastLo = y1 + 2; lastHi = y1; }
+        else { const y2 = lastHi; out.push({a: o, b: m, h: false, x1: cx1, x2: cx2, y1: y2 - 2, y2, k: tt.k}); line = y2 - 1.5; lastHi = y2 - 2; lastLo = y2; }
+        edge = dir > 0 ? cx1 : cx2; dir = -dir;
+      }
+    });
+  };
+  arm(ch.slice(c0 + 1).map((t, n) => ({m: t[0], o: t[1], k: c0 + 1 + n})), 1);
+  arm(ch.slice(0, c0).reverse().map((t, n) => ({m: t[1], o: t[0], k: c0 - 1 - n})), -1);
+  return out;
+}
+function snakeBoard(ch, c0) {
+  const L = layoutChain(ch, c0);
+  const minX = Math.min(-MAXX, ...L.map((q) => q.x1)), maxX = Math.max(MAXX, ...L.map((q) => q.x2));
+  const minY = Math.min(...L.map((q) => q.y1)) - .6, maxY = Math.max(...L.map((q) => q.y2)) + .6;
+  const availW = Math.max(240, Math.min(560, ($('app') ? $('app').clientWidth : 360) - 52));
+  const availH = Math.max(220, Math.min(window.innerHeight * .5, 420));
+  const u = Math.min(availW / (maxX - minX), availH / (maxY - minY), 30);
+  const last = ch.length - 1;
+  const tiles = L.map((q) => {
+    const w = (q.x2 - q.x1) * u, h = (q.y2 - q.y1) * u;
+    const vbW = q.h ? 80 : 40, vbH = q.h ? 40 : 80, D = 7;
+    const svgH = h * (vbH + D) / vbH;
+    const tag = last > 0 && (q.k === 0 || q.k === last) ? '<span class="etag" data-t="' + (q.k === 0 ? '◀ kiri' : 'kanan ▶') + '"></span>' : '';
+    return '<span class="bt' + (q === L[0] ? ' c0' : '') + '" title="' + (q === L[0] ? 'balak pembuka' : '') + '" style="left:' + ((q.x1 - minX) * u).toFixed(1) + 'px;top:' + ((q.y1 - minY) * u).toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px">' + tileSvg(q.a, q.b, q.h, w, svgH) + tag + '</span>';
+  }).join('');
+  return '<div class="board2" style="width:' + ((maxX - minX) * u).toFixed(0) + 'px;height:' + ((maxY - minY) * u + 4).toFixed(0) + 'px">' + tiles + '</div>';
 }
 function render() {
   setTimeout(chatBtnUI, 0);
@@ -421,7 +457,7 @@ function render() {
     const opp = (p) => { const n = s.counts[p]; const mate = s.mode === 'pair' && me >= 0 && p % 2 === me % 2; return '<div class="opp' + (s.turn === p && !s.roundOver ? ' on' : '') + '"><b>' + esc(s.names[p]) + '</b><small>' + (s.bots[p] ? 'bot' : 'pemain') + (mate ? ' · kawan' : '') + '</small><div class="backs">' + '<span class="back"></span>'.repeat(n) + '</div><small>' + n + ' batu' + (s.passed[p].length ? ' · lewat di ' + Array.from(new Set(s.passed[p])).join(',') : '') + '</small></div>'; };
     const ch = s.chain, e = ch.length ? [ch[0][0], ch[ch.length - 1][1]] : null;
     const shw = (t) => tile(t[0], t[1], t[0] !== t[1], '', undefined, 1.12);
-    const board = !ch.length ? '<p style="text-align:center;margin:40px 0;color:#D6F2E4;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.6)">Meja kosong. Ronde ' + s.round + ' dibuka balak ' + s.balak + '.</p>' : snakeBoard(ch, s.last);
+    const board = !ch.length ? '<p style="text-align:center;margin:40px 0;color:#D6F2E4;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.6)">Meja kosong. Ronde ' + s.round + ' dibuka balak ' + s.balak + '.</p>' : snakeBoard(ch, s.c0);
     const hand = v.hand.map((t, i) => { const ok = plays[i] && plays[i].length; return tile(t[0], t[1], false, ok ? 'ok' : (my ? 'no' : ''), ok ? 'data-a="play" data-i="' + i + '"' : 'disabled', 1.2); }).join('');
     const left = s.left ? Math.max(0, s.left - Math.round((Date.now() - v.at) / 1000)) : 0;
     let ctrl = '';
@@ -430,7 +466,7 @@ function render() {
     else if (v.pick !== null && v.pick !== undefined && my) { const t = v.hand[v.pick]; ctrl = '<p style="text-align:center;margin:6px 0">Pasang ' + t[0] + '-' + t[1] + ' di ujung mana?</p><div class="grid2"><button class="btn" data-a="side" data-s="L">Kiri (' + e[0] + ')</button><button class="btn" data-a="side" data-s="R">Kanan (' + e[1] + ')</button></div><button class="btn ghost sm" style="width:100%;margin-top:6px" data-a="unpick">Batal</button>'; }
     else if (my && !any) ctrl = '<button class="btn" data-a="pass">Tidak ada yang cocok: lewat</button>';
     a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
-      '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>Meja ' + esc(NET.code) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div></div><button class="btn ghost sm" data-a="quit">Keluar</button></div>' + sc +
+      '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>Meja ' + esc(NET.code) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="mute" aria-label="Suara">' + (SFX.mute ? '🔇' : '🔊') + '</button><button class="btn ghost sm" data-a="quit">Keluar</button></div></div>' + sc +
       '<div class="opps">' + order.map(opp).join('') + '</div>' +
       '<div class="t3d"><div class="table">' + board + '</div></div>' + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') +
       '<p class="msg' + (my ? ' me' : '') + '">' + esc(s.msg) + (my ? ' Giliranmu.' : (s.turn >= 0 && !s.roundOver ? ' Menunggu ' + esc(s.names[s.turn]) + '…' : '')) + '</p>' +
@@ -438,6 +474,42 @@ function render() {
       (me >= 0 ? '<div class="hand">' + hand + '</div>' : '<p class="dim" style="text-align:center">Kamu menonton.</p>') + ctrl;
   }
 }
+/* ---------------- EFEK SUARA (dibuat langsung dengan Web Audio, tanpa file) ---------------- */
+const SFX = {ctx: null, mute: localStorage.getItem('dk.mute') === '1'};
+function sfxCtx() { if (!SFX.ctx) { try { SFX.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return SFX.ctx; }
+document.addEventListener('pointerdown', () => { sfxCtx(); }, {passive: true});
+function sfxNoise(c, t, dur, freq, q, gain) {
+  const n = c.sampleRate * dur, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  const g = c.createGain(); g.gain.value = gain; src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+}
+function sfxTone(c, t, freq, dur, gain, type, to) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + .02);
+}
+function sfx(kind) {
+  if (SFX.mute) return; const c = sfxCtx(); if (!c) return; const t = c.currentTime + .01;
+  if (kind === 'clack') { sfxNoise(c, t, .05, 2600, 1.2, 1.4); sfxTone(c, t, 220, .07, .35, 'triangle', 120); sfxNoise(c, t + .045, .03, 3400, 2, .5); }
+  else if (kind === 'knock') { [0, .16].forEach((d) => { sfxNoise(c, t + d, .09, 160, .8, 3); sfxTone(c, t + d, 95, .1, .5, 'sine', 60); }); }
+  else if (kind === 'turn') { sfxTone(c, t, 880, .18, .12); sfxTone(c, t + .12, 1320, .25, .1); }
+  else if (kind === 'chat') { sfxTone(c, t, 620, .09, .12, 'sine', 980); }
+  else if (kind === 'deal') { for (let k = 0; k < 7; k++) sfxNoise(c, t + k * .06, .035, 2200 + Math.random() * 800, 1.5, .6); }
+  else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, k) => sfxTone(c, t + k * .11, f, .32, .14, 'triangle')); }
+  else if (kind === 'lose') { [392, 330, 262].forEach((f, k) => sfxTone(c, t + k * .16, f, .35, .12, 'triangle')); }
+}
+function sfxState(prev, s) {
+  const me = s.ids.indexOf(ME.id), myU = me >= 0 ? (s.mode === 'pair' ? me % 2 : me) : -1;
+  if (!prev || prev.round !== s.round && !s.roundOver) { if (!s.chain.length) sfx('deal'); }
+  if (prev && s.chain.length > prev.chain.length) sfx('clack');
+  const pc = (x) => x.passed.reduce((a, q) => a + q.length, 0);
+  if (prev && pc(s) > pc(prev)) setTimeout(() => sfx('knock'), s.chain.length > prev.chain.length ? 150 : 0);
+  if (s.roundOver && (!prev || !prev.roundOver)) setTimeout(() => sfx(s.roundOver.unit === null ? 'knock' : s.roundOver.unit === myU ? 'win' : 'lose'), 350);
+  else if (me >= 0 && s.turn === me && (!prev || prev.turn !== me) && !s.roundOver) setTimeout(() => sfx('turn'), 250);
+}
+
 /* ---------------- CHAT ---------------- */
 const CHAT = {log: [], open: false, unread: 0, last: 0};
 const CHIPS = ['Gaple! 😎', 'Mati kau 😂', 'Ampun bang 🙏', 'Lewat lagi? 🤣', 'Balak nyangkut ya', 'Kalah mulu 😤', 'Hoki doang', 'Sabar, lagi mikir', '🔥🔥🔥', 'GG 🤝'];
@@ -451,6 +523,7 @@ function chatAdd(m) {
 function chatMerge(list) { let last = null; (list || []).forEach((m) => { if (chatAdd(m)) last = m; }); if (last) chatNew(last); }
 function chatNew(m) {
   chatRender();
+  if (m.id !== ME.id) sfx('chat');
   if (m.id !== ME.id && !CHAT.open) { CHAT.unread++; chatBtnUI(); const b = $('bubble'); b.innerHTML = '<b>' + esc(m.name) + ':</b> ' + esc(m.text); b.classList.add('on'); clearTimeout(chatNew.h); chatNew.h = setTimeout(() => b.classList.remove('on'), 3500); }
 }
 function chatRender() {
@@ -484,6 +557,7 @@ document.addEventListener('click', (ev) => {
   else if (k === 'join') { if (needName()) clientJoin($('cd').value); }
   else if (k === 'joinq') { if (needName()) clientJoin(d.c); }
   else if (k === 'home') { NET.close(); NET.host = false; VIEW = {screen: 'home'}; render(); }
+  else if (k === 'mute') { SFX.mute = !SFX.mute; localStorage.setItem('dk.mute', SFX.mute ? '1' : '0'); if (!SFX.mute) sfx('clack'); render(); }
   else if (k === 'share') { shareInvite(d.c); }
   else if (k === 'copymsg') { const t = inviteText(d.c); try { navigator.clipboard.writeText(t).then(() => toast('Pesan tersalin, tempel di grup WA')); } catch (e) { toast('Gagal menyalin'); } }
   else if (k === 'copy') { try { navigator.clipboard.writeText(d.l).then(() => toast('Link tersalin')); } catch (e) { toast(d.l); } }
