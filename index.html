@@ -209,22 +209,28 @@ function sides(G, t) {
 function unitName(G, u) { if (G.mode === 'pair') return 'Tim ' + (u === 0 ? 'A' : 'B') + ' (' + [0, 1, 2, 3].filter((p) => p % 2 === u).map((p) => G.names[p]).join(' & ') + ')'; return G.names[u]; }
 function newGame(L) {
   let bi = 0; const bots = L.seats.map((s) => !s); const nm = L.seats.map((s) => (s ? s.name : BOTN[bi++ % 3]));
-  const G = {mode: L.mode, names: nm, bots, ids: L.seats.map((s) => (s ? s.id : null)), round: 1, balak: 0, setNo: 1, matchOver: null, log: []};
+  const G = {mode: L.mode, names: nm, bots, ids: L.seats.map((s) => (s ? s.id : null)), round: 1, balak: 0, setNo: 1, setRound: 1, matchOver: null, log: []};
   G.score = Array(nUnits(G)).fill(0); G.sets = Array(nUnits(G)).fill(0);
   deal(G); return G;
 }
 function deal(G) {
-  const all = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) all.push([a, b]);
-  const rnd = new Uint32Array(all.length); crypto.getRandomValues(rnd);
-  for (let i = all.length - 1; i > 0; i--) { const j = rnd[i] % (i + 1); const t = all[i]; all[i] = all[j]; all[j] = t; }
-  G.hands = [0, 1, 2, 3].map((p) => all.slice(p * 7, p * 7 + 7).sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+  let reshuf = 0;
+  for (;;) {
+    const all = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) all.push([a, b]);
+    const rnd = new Uint32Array(all.length); crypto.getRandomValues(rnd);
+    for (let i = all.length - 1; i > 0; i--) { const j = rnd[i] % (i + 1); const t = all[i]; all[i] = all[j]; all[j] = t; }
+    G.hands = [0, 1, 2, 3].map((p) => all.slice(p * 7, p * 7 + 7).sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+    // aturan klub: kocok ulang bila ada pemain mendapat 5-6 balak
+    if (!G.hands.some((h) => { const d = h.filter((t) => t[0] === t[1]).length; return d === 5 || d === 6; })) break;
+    reshuf++;
+  }
   G.chain = []; G.passes = 0; G.passed = [[], [], [], []]; G.roundOver = null; G.last = null;
   G.turn = G.hands.findIndex((h) => h.some((t) => t[0] === G.balak && t[1] === G.balak));
-  G.msg = G.names[G.turn] + ' memegang balak ' + G.balak + ' dan membuka ronde ' + G.round + '.';
+  G.msg = (reshuf ? 'Kocok ulang (ada yang dapat 5–6 balak). ' : '') + G.names[G.turn] + ' memegang balak ' + G.balak + ' dan membuka ronde ' + G.setRound + ' set ' + G.setNo + '.';
   for (let p = 0; p < 4; p++) {
     const h = G.hands[p]; const dbl = h.filter((t) => t[0] === t[1]).length; let seri = -1;
     for (let n = 0; n <= 6; n++) if (h.every((t) => t[0] === n || t[1] === n)) seri = n;
-    if (dbl === 7 || seri >= 0) { setWin(G, unitOf(G, p), G.names[p] + (dbl === 7 ? ' mendapat 7 balak' : ' mendapat seri ' + seri + ' lengkap') + '! ' + unitName(G, unitOf(G, p)) + ' langsung menang set.'); return; }
+    if (dbl === 7 || seri >= 0) { setWin(G, unitOf(G, p), G.names[p] + (dbl === 7 ? ' mendapat 7 balak' : ' mendapat seri ' + seri + ' lengkap') + '! Kemenangan otomatis: skor ' + unitName(G, unitOf(G, p)) + ' disesuaikan jadi 101, langsung menang set.'); return; }
   }
   armTimer(G);
 }
@@ -235,37 +241,48 @@ function place(G, p, i, side) {
   else { const e = G.chain[G.chain.length - 1][1]; G.chain.push(t[0] === e ? [t[0], t[1]] : [t[1], t[0]]); }
   G.passes = 0; G.last = {p, t, side};
   G.msg = G.names[p] + ' memasang ' + t[0] + '-' + t[1] + '.';
-  if (!G.hands[p].length) { roundEnd(G, unitOf(G, p), G.names[p] + ' habis duluan!'); return; }
+  if (!G.hands[p].length) {
+    const e2 = ends(G); const isBalak = t[0] === t[1];
+    // bonus aturan klub: balak sempurna (habis dengan balak) = sisa lawan + 50; dua ujung cocok = sisa lawan x 2. Balak didahulukan.
+    const bonus = isBalak ? 'balak' : (e2 && e2[0] === e2[1] ? 'ujung' : null);
+    roundEnd(G, unitOf(G, p), G.names[p] + ' habis duluan' + (bonus === 'balak' ? ' dengan BALAK SEMPURNA! (+50)' : bonus === 'ujung' ? ' dengan DUA UJUNG COCOK! (×2)' : '!'), null, bonus); return;
+  }
   G.turn = (G.turn + 1) % 4; armTimer(G);
 }
 function pass(G, p) {
   const e = ends(G); if (e) G.passed[p].push(e[0], e[1]);
   G.passes++; G.msg = G.names[p] + ' lewat' + (e ? ' (tidak punya ' + e[0] + (e[0] !== e[1] ? ' atau ' + e[1] : '') + ')' : '') + '.';
   if (G.passes >= 4) {
+    // GAPLE (batu macet). Tim penutup = pemasang batu terakhir.
     const tot = Array(nUnits(G)).fill(0); G.hands.forEach((h, q) => { tot[unitOf(G, q)] += h.reduce((a, t) => a + pip(t), 0); });
-    const mn = Math.min(...tot); const w = tot.map((v, u) => (v === mn ? u : -1)).filter((u) => u >= 0);
-    const txt = 'Permainan terkunci. Total titik: ' + tot.map((v, u) => (G.mode === 'pair' ? 'Tim ' + 'AB'[u] : G.names[u]) + ' ' + v).join(', ') + '.';
-    if (w.length > 1) { G.roundOver = {unit: null, pts: 0, why: txt + ' Seri, tidak ada poin.'}; nextBalak(G); G.turn = -1; return; }
-    roundEnd(G, w[0], txt); return;
+    const pu = G.last ? unitOf(G, G.last.p) : 0;
+    const others = tot.map((v, u) => [v, u]).filter((x) => x[1] !== pu); const lowO = Math.min(...others.map((x) => x[0]));
+    const nameU = (u) => (G.mode === 'pair' ? 'Tim ' + 'AB'[u] : G.names[u]);
+    const txt = 'GAPLE! Batu macet, ditutup ' + (G.last ? G.names[G.last.p] : '-') + '. Sisa titik: ' + tot.map((v, u) => nameU(u) + ' ' + v).join(', ') + '.';
+    if (tot[pu] === lowO) { G.roundOver = {unit: null, pts: 0, why: txt + ' Penutup sama dengan lawan terendah: DRAW, tanpa poin, lanjut ke game berikutnya.'}; nextBalak(G); G.turn = -1; return; }
+    if (tot[pu] < lowO) { roundEnd(G, pu, txt + ' Penutup paling kecil, ' + nameU(pu) + ' menang.'); return; }
+    const w = others.find((x) => x[0] === lowO)[1];
+    roundEnd(G, w, txt + ' Penutup lebih besar, ' + nameU(w) + ' menang dengan titik penutup × 2.', tot[pu] * 2 + others.filter((x) => x[1] !== w).reduce((a, x) => a + x[0], 0)); return;
   }
   G.turn = (G.turn + 1) % 4; armTimer(G);
 }
-function roundEnd(G, u, why) {
+function roundEnd(G, u, why, ptsOverride, bonus) {
   const lose = G.hands.filter((_, q) => unitOf(G, q) !== u).flat();
-  const pts = lose.reduce((a, t) => a + pip(t), 0);
+  const base = lose.reduce((a, t) => a + pip(t), 0);
+  const pts = ptsOverride != null ? ptsOverride : bonus === 'balak' ? base + 50 : bonus === 'ujung' ? base * 2 : base;
   const prev = G.score.slice(); G.score[u] += pts;
-  G.roundOver = {unit: u, pts, why: why + ' ' + unitName(G, u) + ' mendapat ' + pts + ' poin dari sisa batu lawan' + (lose.some((t) => t[0] === 0 && t[1] === 0) ? ' (balak 0 mati = 13)' : '') + '.'};
+  G.roundOver = {unit: u, pts, why: why + ' ' + unitName(G, u) + ' mendapat ' + pts + ' poin' + (ptsOverride != null ? '' : bonus === 'balak' ? ' (sisa lawan ' + base + ' + 50)' : bonus === 'ujung' ? ' (sisa lawan ' + base + ' × 2)' : ' dari sisa batu lawan') + (lose.some((t) => t[0] === 0 && t[1] === 0) ? ' (balak 0 mati = 13)' : '') + '.'};
   if (G.score[u] >= 101) {
-    const apollo = prev.every((v, k) => k === u || v === 0);
+    const apollo = G.setRound > 1 && prev.every((v, k) => k === u || v === 0); // Apollo tidak berlaku di ronde 1
     G.sets[u] += apollo ? 2 : 1;
     G.roundOver.why += apollo ? ' APOLLO! 101 poin saat lawan masih 0 = menang 2 set.' : ' ' + unitName(G, u) + ' menang set ' + G.setNo + '.';
     afterSet(G, u);
   }
   nextBalak(G); G.turn = -1;
 }
-function setWin(G, u, why) { G.sets[u] += 1; G.roundOver = {unit: u, pts: 0, why}; afterSet(G, u); nextBalak(G); G.turn = -1; }
-function afterSet(G, u) { G.score = G.score.map(() => 0); G.setNo++; if (G.sets[u] >= 2) G.matchOver = u; }
-function nextBalak(G) { G.round++; G.balak = (G.balak + 1) % 7; G.deadline = 0; }
+function setWin(G, u, why) { G.score[u] = 101; G.sets[u] += 1; G.roundOver = {unit: u, pts: 0, why}; afterSet(G, u); nextBalak(G); G.turn = -1; }
+function afterSet(G, u) { G.score = G.score.map(() => 0); G.setNo++; G.newSet = true; if (G.sets[u] >= 2) G.matchOver = u; }
+function nextBalak(G) { G.round++; G.deadline = 0; if (G.newSet) { G.newSet = false; G.balak = 0; G.setRound = 1; } else { G.balak = (G.balak + 1) % 7; G.setRound = (G.setRound || 1) + 1; } } // balak pembuka kembali ke 0-0 tiap set baru
 function botMove(G, p) {
   const h = G.hands[p], nxt = (p + 1) % 4, mate = G.mode === 'pair' ? (p + 2) % 4 : -1;
   const opts = []; h.forEach((t, i) => sides(G, t).forEach((sd) => opts.push([i, sd, t])));
@@ -282,14 +299,14 @@ function botMove(G, p) {
   };
   opts.sort((a, b) => val(b) - val(a)); place(G, p, opts[0][0], opts[0][1]);
 }
-const TURN_SEC = 45;
+const TURN_SEC = 30;
 function armTimer(G) { G.deadline = G.turn >= 0 && !G.bots[G.turn] ? Date.now() + TURN_SEC * 1000 : 0; }
 
 /* ---------------- HOST ---------------- */
 let L = null, G = null, hostTick = 0, botT = 0;
 function hostSave() { try { localStorage.setItem('dk.host', JSON.stringify({L, G, at: Date.now()})); } catch (e) {} }
 function pubState() {
-  return {mode: G.mode, names: G.names, bots: G.bots, ids: G.ids, counts: G.hands.map((h) => h.length), chain: G.chain, c0: G.c0 || 0, turn: G.turn, balak: G.balak, round: G.round, score: G.score, sets: G.sets, setNo: G.setNo, msg: G.msg, roundOver: G.roundOver, matchOver: G.matchOver, passed: G.passed, left: G.deadline ? Math.max(0, Math.round((G.deadline - Date.now()) / 1000)) : 0, host: ME.id};
+  return {mode: G.mode, names: G.names, bots: G.bots, ids: G.ids, counts: G.hands.map((h) => h.length), chain: G.chain, c0: G.c0 || 0, setRound: G.setRound || 1, turn: G.turn, balak: G.balak, round: G.round, score: G.score, sets: G.sets, setNo: G.setNo, msg: G.msg, roundOver: G.roundOver, matchOver: G.matchOver, passed: G.passed, left: G.deadline ? Math.max(0, Math.round((G.deadline - Date.now()) / 1000)) : 0, host: ME.id};
 }
 function hostBroadcast() {
   if (!L) return;
@@ -456,7 +473,7 @@ function render() {
       '<h2>Atau jadi host</h2><button class="btn ghost" data-a="host">Buat meja baru</button>' +
       '<h2>Main sendiri</h2><button class="btn ghost" data-a="solo">🤖 Latihan lawan bot (bisa tanpa internet)</button>' +
       (resume ? '<button class="btn ghost" style="margin-top:8px" data-a="resume">Lanjutkan meja ' + esc(resume.L.code) + '</button>' : '') +
-      '<p class="note">Kalau keluar atau HP mati, buka lagi link meja dan isi <b>nama yang sama</b> untuk kembali ke kursimu. Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan mengacu pokok aturan ORADO: ronde dibuka balak 0, 1, …, 6 bergiliran; habis duluan mendapat total titik sisa batu lawan (balak 0 mati = 13); set di 101 poin, juara di 2 set; Apollo = 101 saat lawan masih 0.</p>';
+      '<p class="note">Kalau keluar atau HP mati, buka lagi link meja dan isi <b>nama yang sama</b> untuk kembali ke kursimu. Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan klub (ORADO): tiap set dibuka balak 0-0, lalu ronde berikutnya balak 1, 2, …; kocok ulang bila ada yang dapat 5–6 balak; putaran kanan, 30 detik per giliran. Habis duluan = total titik sisa lawan (balak 0 mati = 13); habis dengan <b>balak</b> = sisa lawan + 50; <b>dua ujung cocok</b> = sisa lawan × 2. <b>Gaple</b> (batu macet): penutup terkecil menang; sama = draw; penutup lebih besar = lawan menang dengan titik penutup × 2. 7 balak / 1 seri lengkap = menang set otomatis. Set 101 poin, juara 2 set; Apollo (101 saat lawan 0, kecuali ronde 1) = menang 2 set.</p>';
     return;
   }
   if (v.screen === 'wait') { a.innerHTML = banner + '<div class="card" style="text-align:center;margin-top:30px"><img class="brand" style="width:120px" src="logo.jpg" alt=""><p>' + esc(v.text) + '</p><button class="btn ghost sm" data-a="home">Batal</button></div>'; return; }
@@ -498,8 +515,8 @@ function render() {
     else if (v.pick !== null && v.pick !== undefined && my) { const t = v.hand[v.pick]; ctrl = '<p style="text-align:center;margin:6px 0">Pasang ' + t[0] + '-' + t[1] + ' di ujung mana?</p><div class="grid2"><button class="btn" data-a="side" data-s="L">Kiri (' + e[0] + ')</button><button class="btn" data-a="side" data-s="R">Kanan (' + e[1] + ')</button></div><button class="btn ghost sm" style="width:100%;margin-top:6px" data-a="unpick">Batal</button>'; }
     else if (my && !any) ctrl = '<button class="btn" data-a="pass">Tidak ada yang cocok: lewat</button>';
     a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
-      '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>' + (NET.code === 'SOLO' ? 'Latihan' : 'Meja ' + esc(NET.code)) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="mute" aria-label="Suara">' + (SFX.mute ? '🔇' : '🔊') + '</button><button class="btn ghost sm" data-a="quit">Keluar</button></div></div>' + sc +
-      '<div class="arena">' + opp(order[1], 'top') + opp(order[0], 'left') + '<div class="t3d"><div class="table">' + board + '</div></div>' + opp(order[2], 'right') + '</div>' + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') +
+      '<div class="row" style="justify-content:space-between"><div class="row" style="gap:0"><img class="brandsm" src="logo.jpg" alt=""><div><b>' + (NET.code === 'SOLO' ? 'Latihan' : 'Meja ' + esc(NET.code)) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + (s.setRound || s.round) + '</div></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-a="mute" aria-label="Suara">' + (SFX.mute ? '🔇' : '🔊') + '</button><button class="btn ghost sm" data-a="quit">Keluar</button></div></div>' + sc +
+      '<div class="arena">' + opp(order[1], 'top') + opp(order[2], 'left') + '<div class="t3d"><div class="table">' + board + '</div></div>' + opp(order[0], 'right') + '</div>' + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') +
       '<p class="msg' + (my ? ' me' : '') + '">' + esc(s.msg) + (my ? ' Giliranmu.' : (s.turn >= 0 && !s.roundOver ? ' Menunggu ' + esc(s.names[s.turn]) + '…' : '')) + '</p>' +
       (left && !s.roundOver ? '<div class="timer" id="tmr">⏱ ' + left + ' dtk' + (my ? ' (habis = dimainkan otomatis)' : '') + '</div>' : '') +
       (me >= 0 ? '<div class="hand">' + hand + '</div>' : '<p class="dim" style="text-align:center">Kamu menonton.</p>') + ctrl;
