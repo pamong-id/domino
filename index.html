@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B1D14">
+<title>Domino Kopi Adit</title>
+<meta name="description" content="Main domino online bareng anggota klub. Buat meja, bagikan kode, kursi kosong diisi bot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2B1D14;--card:#3A281C;--card2:#463124;--line:#5A4030;--ink:#F7EFE6;--mut:#CDB8A4;--dim:#9C8572;--acc:#E8A85C;--acc2:#F3C98B;--ok:#7BC99A;--bad:#EF8A7A;--felt:#1F5B45;--feltline:#2E7A5E}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:26px;line-height:1.15;margin:4px 0;letter-spacing:-.4px}
+h2{font-size:16px;margin:18px 0 8px}
+.mut{color:var(--mut)}.dim{color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.btn{border:0;border-radius:14px;background:var(--acc);color:#2B1D14;font-weight:800;min-height:50px;padding:0 16px;width:100%}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:700}
+.btn.sm{min-height:40px;width:auto;font-size:14px}
+.btn:disabled{opacity:.5}
+input.in{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 14px;font-size:17px}
+input.code{text-transform:uppercase;letter-spacing:6px;font-weight:800;text-align:center;font-size:22px}
+.row{display:flex;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.logo{font-size:40px;line-height:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--acc);color:#2B1D14;font-weight:800;border-radius:12px;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90%}
+.toast.on{opacity:1}
+.banner{background:#5A3A1E;border:1px solid #8A5A2E;color:var(--acc2);border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.codebig{font-size:42px;font-weight:800;letter-spacing:10px;text-align:center;color:var(--acc2)}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{border:1px dashed var(--line);border-radius:14px;padding:10px;min-height:66px;background:none;text-align:left}
+.seat.f{border-style:solid;background:var(--card2)}.seat.me{border-color:var(--acc)}
+.seat small{display:block;font-size:11px;color:var(--dim)}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:700;min-height:40px}
+.seg button.on{background:var(--acc);color:#2B1D14}
+.score{display:grid;gap:6px;margin:10px 0}
+.score .u{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px}
+.score .u.mine{border-color:var(--acc)}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:3px}.bar span{display:block;height:100%;background:var(--acc)}
+.opps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.opp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:13px}
+.opp.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.opp b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opp small{font-size:11px;color:var(--dim)}
+.backs{display:flex;height:20px;margin:3px 0}.back{width:9px;height:18px;border-radius:2px;background:#E9DCCB;border:1px solid #8A6A50;margin-right:-2px}
+.table{background:var(--felt);border:1px solid var(--feltline);border-radius:18px;padding:14px 8px;margin:10px 0 4px}
+.chain{display:flex;align-items:center;justify-content:center;gap:2px;overflow-x:auto}
+.gap{font-size:12px;color:#CFE8DC;font-weight:700;padding:0 6px;white-space:nowrap}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:#CFE8DC;margin-top:8px;padding:0 6px}.ends b{color:#fff;font-size:17px}
+.msg{text-align:center;font-size:14px;color:var(--mut);min-height:40px;margin:6px 0}.msg.me{color:var(--ink);font-weight:700}
+.hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 0 10px}
+.dt{border:0;background:none;padding:0;line-height:0;display:inline-block;border-radius:6px}
+button.dt.ok{transform:translateY(-6px);outline:3px solid var(--acc);outline-offset:1px}
+.dt.no{opacity:.4}.dt:disabled{cursor:default}
+.timer{font-size:12px;color:var(--acc2);text-align:center}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--card2);color:var(--mut);margin-left:4px;vertical-align:1px}
+.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* =========================================================
+   PENGATURAN: isi dua baris ini dari Supabase (Project Settings → API).
+   Kalau dikosongkan, aplikasi jalan dalam "mode uji": hanya bisa main
+   antar-tab di browser yang sama (untuk mencoba).
+   ========================================================= */
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+const CLUB = 'Klub Domino Kopi Adit';
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
+
+const ONLINE = !!(SUPABASE_URL && SUPABASE_KEY);
+const store = ONLINE ? localStorage : sessionStorage;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); };
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const ME = {id: store.getItem('dk.id') || rid(), name: localStorage.getItem('dk.name') || ''};
+store.setItem('dk.id', ME.id);
+
+/* ---------------- jaringan ---------------- */
+const NET = {code: null, host: false, send: () => {}, close: () => {}, lastHost: 0};
+async function netOpen(code, onMsg) {
+  if (ONLINE) {
+    const mod = await import(SB_LIB);
+    const sb = mod.createClient(SUPABASE_URL, SUPABASE_KEY, {realtime: {params: {eventsPerSecond: 20}}});
+    const ch = sb.channel('domino-' + code, {config: {broadcast: {self: false, ack: false}}});
+    ch.on('broadcast', {event: 'm'}, (x) => onMsg(x.payload));
+    await new Promise((res, rej) => { const to = setTimeout(() => rej(new Error('timeout')), 12000); ch.subscribe((st) => { if (st === 'SUBSCRIBED') { clearTimeout(to); res(); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(to); rej(new Error(st)); } }); });
+    NET.send = (m) => { ch.send({type: 'broadcast', event: 'm', payload: m}); };
+    NET.close = () => { try { sb.removeChannel(ch); } catch (e) {} };
+  } else {
+    const bc = new BroadcastChannel('domino-' + code);
+    bc.onmessage = (e) => onMsg(e.data);
+    NET.send = (m) => bc.postMessage(m);
+    NET.close = () => bc.close();
+  }
+  NET.code = code;
+}
+
+/* ---------------- domino: batu & aturan ---------------- */
+const PIP = {1: [[20, 20]], 2: [[11, 11], [29, 29]], 3: [[11, 11], [20, 20], [29, 29]], 4: [[11, 11], [29, 11], [11, 29], [29, 29]], 5: [[11, 11], [29, 11], [20, 20], [11, 29], [29, 29]], 6: [[11, 11], [29, 11], [11, 20], [29, 20], [11, 29], [29, 29]]};
+function tile(a, b, horiz, cls, attrs, sz) {
+  const w = horiz ? 80 : 40, h = horiz ? 40 : 80;
+  const half = (n, ox, oy) => (PIP[n] || []).map((q) => '<circle cx="' + (ox + q[0]) + '" cy="' + (oy + q[1]) + '" r="4.3" fill="#2B1D14"/>').join('');
+  const svg = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + (sz || 1) * w * .6 + '" height="' + (sz || 1) * h * .6 + '" aria-hidden="true"><rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="7" fill="#FBF6EC" stroke="#B59C82" stroke-width="2"/>' + (horiz ? '<line x1="40" y1="7" x2="40" y2="33" stroke="#B59C82" stroke-width="2"/>' + half(a, 0, 0) + half(b, 40, 0) : '<line x1="7" y1="40" x2="33" y2="40" stroke="#B59C82" stroke-width="2"/>' + half(a, 0, 0) + half(b, 0, 40)) + '</svg>';
+  return attrs !== undefined ? '<button class="dt ' + (cls || '') + '" ' + attrs + ' aria-label="batu ' + a + '-' + b + '">' + svg + '</button>' : '<span class="dt">' + svg + '</span>';
+}
+const pip = (t) => (t[0] === 0 && t[1] === 0 ? 13 : t[0] + t[1]);
+const BOTN = ['Bot Tubruk', 'Bot Susu', 'Bot Jahe'];
+const unitOf = (G, p) => (G.mode === 'pair' ? p % 2 : p);
+const nUnits = (G) => (G.mode === 'pair' ? 2 : 4);
+const ends = (G) => (G.chain.length ? [G.chain[0][0], G.chain[G.chain.length - 1][1]] : null);
+function sides(G, t) {
+  if (!G.chain.length) return t[0] === G.balak && t[1] === G.balak ? ['R'] : [];
+  const e = ends(G), s = []; if (t[0] === e[0] || t[1] === e[0]) s.push('L'); if (t[0] === e[1] || t[1] === e[1]) s.push('R'); return s;
+}
+function unitName(G, u) { if (G.mode === 'pair') return 'Tim ' + (u === 0 ? 'A' : 'B') + ' (' + [0, 1, 2, 3].filter((p) => p % 2 === u).map((p) => G.names[p]).join(' & ') + ')'; return G.names[u]; }
+function newGame(L) {
+  let bi = 0; const bots = L.seats.map((s) => !s); const nm = L.seats.map((s) => (s ? s.name : BOTN[bi++ % 3]));
+  const G = {mode: L.mode, names: nm, bots, ids: L.seats.map((s) => (s ? s.id : null)), round: 1, balak: 0, setNo: 1, matchOver: null, log: []};
+  G.score = Array(nUnits(G)).fill(0); G.sets = Array(nUnits(G)).fill(0);
+  deal(G); return G;
+}
+function deal(G) {
+  const all = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) all.push([a, b]);
+  const rnd = new Uint32Array(all.length); crypto.getRandomValues(rnd);
+  for (let i = all.length - 1; i > 0; i--) { const j = rnd[i] % (i + 1); const t = all[i]; all[i] = all[j]; all[j] = t; }
+  G.hands = [0, 1, 2, 3].map((p) => all.slice(p * 7, p * 7 + 7).sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+  G.chain = []; G.passes = 0; G.passed = [[], [], [], []]; G.roundOver = null; G.last = null;
+  G.turn = G.hands.findIndex((h) => h.some((t) => t[0] === G.balak && t[1] === G.balak));
+  G.msg = G.names[G.turn] + ' memegang balak ' + G.balak + ' dan membuka ronde ' + G.round + '.';
+  for (let p = 0; p < 4; p++) {
+    const h = G.hands[p]; const dbl = h.filter((t) => t[0] === t[1]).length; let seri = -1;
+    for (let n = 0; n <= 6; n++) if (h.every((t) => t[0] === n || t[1] === n)) seri = n;
+    if (dbl === 7 || seri >= 0) { setWin(G, unitOf(G, p), G.names[p] + (dbl === 7 ? ' mendapat 7 balak' : ' mendapat seri ' + seri + ' lengkap') + '! ' + unitName(G, unitOf(G, p)) + ' langsung menang set.'); return; }
+  }
+  armTimer(G);
+}
+function place(G, p, i, side) {
+  const t = G.hands[p].splice(i, 1)[0];
+  if (!G.chain.length) G.chain.push([t[0], t[1]]);
+  else if (side === 'L') { const e = G.chain[0][0]; G.chain.unshift(t[1] === e ? [t[0], t[1]] : [t[1], t[0]]); }
+  else { const e = G.chain[G.chain.length - 1][1]; G.chain.push(t[0] === e ? [t[0], t[1]] : [t[1], t[0]]); }
+  G.passes = 0; G.last = {p, t, side};
+  G.msg = G.names[p] + ' memasang ' + t[0] + '-' + t[1] + '.';
+  if (!G.hands[p].length) { roundEnd(G, unitOf(G, p), G.names[p] + ' habis duluan!'); return; }
+  G.turn = (G.turn + 1) % 4; armTimer(G);
+}
+function pass(G, p) {
+  const e = ends(G); if (e) G.passed[p].push(e[0], e[1]);
+  G.passes++; G.msg = G.names[p] + ' lewat' + (e ? ' (tidak punya ' + e[0] + (e[0] !== e[1] ? ' atau ' + e[1] : '') + ')' : '') + '.';
+  if (G.passes >= 4) {
+    const tot = Array(nUnits(G)).fill(0); G.hands.forEach((h, q) => { tot[unitOf(G, q)] += h.reduce((a, t) => a + pip(t), 0); });
+    const mn = Math.min(...tot); const w = tot.map((v, u) => (v === mn ? u : -1)).filter((u) => u >= 0);
+    const txt = 'Permainan terkunci. Total titik: ' + tot.map((v, u) => (G.mode === 'pair' ? 'Tim ' + 'AB'[u] : G.names[u]) + ' ' + v).join(', ') + '.';
+    if (w.length > 1) { G.roundOver = {unit: null, pts: 0, why: txt + ' Seri, tidak ada poin.'}; nextBalak(G); G.turn = -1; return; }
+    roundEnd(G, w[0], txt); return;
+  }
+  G.turn = (G.turn + 1) % 4; armTimer(G);
+}
+function roundEnd(G, u, why) {
+  const lose = G.hands.filter((_, q) => unitOf(G, q) !== u).flat();
+  const pts = lose.reduce((a, t) => a + pip(t), 0);
+  const prev = G.score.slice(); G.score[u] += pts;
+  G.roundOver = {unit: u, pts, why: why + ' ' + unitName(G, u) + ' mendapat ' + pts + ' poin dari sisa batu lawan' + (lose.some((t) => t[0] === 0 && t[1] === 0) ? ' (balak 0 mati = 13)' : '') + '.'};
+  if (G.score[u] >= 101) {
+    const apollo = prev.every((v, k) => k === u || v === 0);
+    G.sets[u] += apollo ? 2 : 1;
+    G.roundOver.why += apollo ? ' APOLLO! 101 poin saat lawan masih 0 = menang 2 set.' : ' ' + unitName(G, u) + ' menang set ' + G.setNo + '.';
+    afterSet(G, u);
+  }
+  nextBalak(G); G.turn = -1;
+}
+function setWin(G, u, why) { G.sets[u] += 1; G.roundOver = {unit: u, pts: 0, why}; afterSet(G, u); nextBalak(G); G.turn = -1; }
+function afterSet(G, u) { G.score = G.score.map(() => 0); G.setNo++; if (G.sets[u] >= 2) G.matchOver = u; }
+function nextBalak(G) { G.round++; G.balak = (G.balak + 1) % 7; G.deadline = 0; }
+function botMove(G, p) {
+  const h = G.hands[p], nxt = (p + 1) % 4, mate = G.mode === 'pair' ? (p + 2) % 4 : -1;
+  const opts = []; h.forEach((t, i) => sides(G, t).forEach((sd) => opts.push([i, sd, t])));
+  if (!opts.length) { pass(G, p); return; }
+  const val = (o) => {
+    const t = o[2]; let v = pip(t) + (t[0] === t[1] ? 4 : 0);
+    if (G.chain.length) {
+      const e = ends(G); const keep = o[1] === 'L' ? e[1] : e[0]; const se = o[1] === 'L' ? e[0] : e[1]; const nw = t[0] === se ? t[1] : t[0]; const ne = [keep, nw];
+      if (ne.some((x) => G.passed[nxt].includes(x)) && unitOf(G, nxt) !== unitOf(G, p)) v += 8;
+      if (mate >= 0 && ne.some((x) => G.passed[mate].includes(x))) v -= 6;
+      v += h.filter((q, k) => k !== o[0] && (q[0] === nw || q[1] === nw)).length * 2;
+    }
+    return v + Math.random() * 1.5;
+  };
+  opts.sort((a, b) => val(b) - val(a)); place(G, p, opts[0][0], opts[0][1]);
+}
+const TURN_SEC = 45;
+function armTimer(G) { G.deadline = G.turn >= 0 && !G.bots[G.turn] ? Date.now() + TURN_SEC * 1000 : 0; }
+
+/* ---------------- HOST ---------------- */
+let L = null, G = null, hostTick = 0, botT = 0;
+function hostSave() { try { localStorage.setItem('dk.host', JSON.stringify({L, G, at: Date.now()})); } catch (e) {} }
+function pubState() {
+  return {mode: G.mode, names: G.names, bots: G.bots, ids: G.ids, counts: G.hands.map((h) => h.length), chain: G.chain, turn: G.turn, balak: G.balak, round: G.round, score: G.score, sets: G.sets, setNo: G.setNo, msg: G.msg, roundOver: G.roundOver, matchOver: G.matchOver, passed: G.passed, left: G.deadline ? Math.max(0, Math.round((G.deadline - Date.now()) / 1000)) : 0, host: ME.id};
+}
+function hostBroadcast() {
+  if (!L) return;
+  if (!L.started) { NET.send({t: 'lobby', L}); onLobby(L); }
+  else {
+    const hands = {}; G.ids.forEach((id, p) => { if (id) hands[id] = G.hands[p]; });
+    const s = pubState(); NET.send({t: 'state', s, hands}); onState(s, hands[ME.id]);
+  }
+  hostSave();
+}
+function hostAfter() {
+  hostBroadcast();
+  clearTimeout(botT);
+  if (G && L.started && !G.roundOver && G.matchOver === null && G.turn >= 0 && G.bots[G.turn]) botT = setTimeout(() => { botMove(G, G.turn); hostAfter(); }, 1000);
+}
+function hostHandle(m) {
+  if (!m || !m.t) return;
+  if (m.t === 'join') {
+    let p = L.seats.findIndex((s) => s && s.id === m.id);
+    if (p >= 0) { L.seats[p].name = m.name; if (G) G.names[p] = m.name; }
+    else if (!L.started) { const e = L.seats.findIndex((s) => !s); if (e >= 0) L.seats[e] = {id: m.id, name: m.name}; else NET.send({t: 'full', to: m.id}); }
+    else NET.send({t: 'full', to: m.id});
+    hostBroadcast(); return;
+  }
+  if (m.t === 'seat' && !L.started) { const from = L.seats.findIndex((s) => s && s.id === m.id); const to = m.to; if (from >= 0 && to >= 0 && to < 4 && !L.seats[to]) { L.seats[to] = L.seats[from]; L.seats[from] = null; } hostBroadcast(); return; }
+  if (m.t === 'leave' && !L.started) { const p = L.seats.findIndex((s) => s && s.id === m.id); if (p > 0) L.seats[p] = null; hostBroadcast(); return; }
+  if (m.t === 'sync') { hostBroadcast(); return; }
+  if (!L.started || !G) return;
+  if (m.t === 'act') {
+    const p = G.ids.indexOf(m.id); if (p < 0 || G.turn !== p || G.roundOver) return;
+    const a = m.a;
+    if (a.k === 'play') { const t = G.hands[p][a.i]; if (!t || t[0] !== a.t[0] || t[1] !== a.t[1]) { hostBroadcast(); return; } const sd = sides(G, t); if (!sd.includes(a.side)) { hostBroadcast(); return; } place(G, p, a.i, a.side); }
+    else if (a.k === 'pass') { if (G.hands[p].some((t) => sides(G, t).length)) { hostBroadcast(); return; } pass(G, p); }
+    hostAfter(); return;
+  }
+  if (m.t === 'next') { if (G.roundOver && G.matchOver === null) { deal(G); hostAfter(); } return; }
+}
+async function hostCreate(resume) {
+  let code;
+  if (resume) { L = resume.L; G = resume.G; code = L.code; if (G) { G.ids = L.seats.map((s) => (s ? s.id : null)); armTimer(G); } }
+  else { const ab = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; code = Array.from({length: 4}, () => ab[Math.floor(Math.random() * ab.length)]).join(''); L = {code, mode: 'pair', seats: [{id: ME.id, name: ME.name}, null, null, null], started: false}; G = null; }
+  NET.host = true; VIEW = {screen: 'wait', text: 'Membuka meja ' + code + '…'}; render();
+  try { await netOpen(code, hostHandle); } catch (e) { VIEW = {screen: 'home'}; render(); toast('Gagal terhubung ke server. Cek internet.'); return; }
+  history.replaceState(null, '', '?meja=' + code);
+  clearInterval(hostTick);
+  hostTick = setInterval(() => {
+    if (!L) return;
+    if (G && L.started && G.deadline && Date.now() > G.deadline && !G.roundOver && G.turn >= 0) { const p = G.turn; botMove(G, p); G.msg += ' (otomatis, waktu ' + G.names[p] + ' habis)'; hostAfter(); return; }
+    hostBroadcast();
+  }, 4000);
+  hostAfter();
+}
+function hostStart() { if (!L || L.started) return; G = newGame(L); L.started = true; hostAfter(); }
+function hostNewMatch() { if (!L) return; G = newGame(L); hostAfter(); }
+function hostClose() { clearInterval(hostTick); clearTimeout(botT); NET.close(); localStorage.removeItem('dk.host'); L = null; G = null; NET.host = false; }
+
+/* ---------------- KLIEN ---------------- */
+let VIEW = {screen: 'home'}, joinT = 0, watchT = 0;
+async function clientJoin(code) {
+  code = code.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) { toast('Kode meja 4 huruf'); return; }
+  VIEW = {screen: 'wait', text: 'Mencari meja ' + code + '…'}; render();
+  try { await netOpen(code, clientHandle); } catch (e) { VIEW = {screen: 'home'}; render(); toast('Gagal terhubung ke server. Cek internet.'); return; }
+  history.replaceState(null, '', '?meja=' + code);
+  let tries = 0; clearInterval(joinT);
+  const ask = () => { NET.send({t: 'join', id: ME.id, name: ME.name}); if (++tries > 8 && VIEW.screen === 'wait') { clearInterval(joinT); VIEW = {screen: 'home', err: 'Meja ' + code + ' tidak ditemukan. Pastikan host masih membuka meja.'}; NET.close(); render(); } };
+  ask(); joinT = setInterval(ask, 2000);
+  clearInterval(watchT); watchT = setInterval(() => { if (NET.lastHost && Date.now() - NET.lastHost > 15000 && (VIEW.screen === 'game' || VIEW.screen === 'lobby')) { VIEW.lost = true; render(); NET.send({t: 'sync', id: ME.id}); } }, 3000);
+}
+function clientHandle(m) {
+  if (!m || !m.t || NET.host) return;
+  if (m.t === 'full') { if (m.to === ME.id) { clearInterval(joinT); NET.close(); VIEW = {screen: 'home', err: 'Meja penuh atau sudah mulai.'}; render(); } return; }
+  NET.lastHost = Date.now();
+  if (m.t === 'lobby') { clearInterval(joinT); if (!m.L.seats.some((s) => s && s.id === ME.id)) { NET.send({t: 'join', id: ME.id, name: ME.name}); } onLobby(m.L); }
+  if (m.t === 'state') { clearInterval(joinT); onState(m.s, m.hands ? m.hands[ME.id] : null); }
+}
+function onLobby(Lb) { VIEW = {screen: 'lobby', L: Lb}; render(); }
+function onState(s, hand) {
+  const was = VIEW.screen === 'game' ? VIEW : null;
+  VIEW = {screen: 'game', s, hand: hand || [], pick: was && was.pick !== null && was.s.turn === s.turn && was.s.chain.length === s.chain.length ? was.pick : null, at: Date.now()};
+  render();
+}
+function act(a) { const m = {t: 'act', id: ME.id, a}; if (NET.host) hostHandle(m); else NET.send(m); }
+function sendNext() { const m = {t: 'next', id: ME.id}; if (NET.host) hostHandle(m); else NET.send(m); }
+
+/* ---------------- TAMPILAN ---------------- */
+function render() {
+  const a = $('app'); const v = VIEW;
+  const banner = ONLINE ? '' : '<div class="banner">Mode uji: server online belum diatur, jadi hanya bisa main antar-tab di browser ini. Isi SUPABASE_URL dan SUPABASE_KEY untuk main online.</div>';
+  if (v.screen === 'home') {
+    const resume = (() => { try { const r = JSON.parse(localStorage.getItem('dk.host') || 'null'); return r && Date.now() - r.at < 6 * 3600 * 1000 ? r : null; } catch (e) { return null; } })();
+    const qcode = (new URLSearchParams(location.search).get('meja') || '').toUpperCase();
+    a.innerHTML = banner + '<div class="row" style="margin-bottom:6px"><span class="logo">☕🁢</span><div><h1>Domino Online</h1><div class="mut" style="font-size:14px">' + esc(CLUB) + '</div></div></div>' +
+      (v.err ? '<div class="banner" style="background:#5A2A22;border-color:#8A3A2E;color:#F7C6BC">' + esc(v.err) + '</div>' : '') +
+      '<h2>Nama kamu</h2><input class="in" id="nm" maxlength="14" placeholder="misal: Dhika" value="' + esc(ME.name) + '">' +
+      (qcode ? '<h2>Diundang ke meja ' + esc(qcode) + '</h2><button class="btn" data-a="joinq" data-c="' + esc(qcode) + '">Gabung meja ' + esc(qcode) + '</button>' : '') +
+      '<h2>Gabung meja teman</h2><div class="row"><input class="in code" id="cd" maxlength="4" placeholder="KODE" value=""><button class="btn" style="width:auto;padding:0 22px" data-a="join">Gabung</button></div>' +
+      '<h2>Atau jadi host</h2><button class="btn ghost" data-a="host">Buat meja baru</button>' +
+      (resume ? '<button class="btn ghost" style="margin-top:8px" data-a="resume">Lanjutkan meja ' + esc(resume.L.code) + '</button>' : '') +
+      '<p class="note">Cara main: satu orang membuat meja lalu membagikan kode atau link ke grup. Yang lain gabung. Kursi kosong diisi bot. Mode <b>Pasangan</b>: kursi 1 &amp; 3 lawan kursi 2 &amp; 4. Mode <b>Sendiri-sendiri</b>: tiap pemain untuk dirinya. Aturan mengacu pokok aturan ORADO: ronde dibuka balak 0, 1, …, 6 bergiliran; habis duluan mendapat total titik sisa batu lawan (balak 0 mati = 13); set di 101 poin, juara di 2 set; Apollo = 101 saat lawan masih 0.</p>';
+    return;
+  }
+  if (v.screen === 'wait') { a.innerHTML = banner + '<div class="card" style="text-align:center;margin-top:30px"><div class="logo">🁢</div><p>' + esc(v.text) + '</p><button class="btn ghost sm" data-a="home">Batal</button></div>'; return; }
+  if (v.screen === 'lobby') {
+    const Lb = v.L, isHost = NET.host, mySeat = Lb.seats.findIndex((s) => s && s.id === ME.id);
+    const link = location.origin + location.pathname + '?meja=' + Lb.code;
+    const seat = (i) => { const s = Lb.seats[i]; const team = Lb.mode === 'pair' ? '<small>Tim ' + 'AB'[i % 2] + '</small>' : '<small>Kursi ' + (i + 1) + '</small>'; return s ? '<div class="seat f' + (s.id === ME.id ? ' me' : '') + '">' + team + '<b>' + esc(s.name) + '</b>' + (i === 0 ? '<span class="tag">host</span>' : '') + (s.id === ME.id ? '<span class="tag">kamu</span>' : '') + '</div>' : '<button class="seat" data-a="seat" data-i="' + i + '">' + team + '<span class="dim">Kosong · ketuk untuk pindah ke sini</span></button>'; };
+    a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
+      '<div class="mut" style="text-align:center;font-size:13px">Kode meja</div><div class="codebig">' + esc(Lb.code) + '</div>' +
+      '<div class="grid2" style="margin:10px 0 14px"><a class="btn ghost sm" style="display:grid;place-items:center;text-decoration:none;width:100%" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('Ayo main domino! Meja ' + Lb.code + ': ' + link) + '">Bagikan ke WA</a><button class="btn ghost sm" style="width:100%" data-a="copy" data-l="' + esc(link) + '">Salin link</button></div>' +
+      '<h2>Mode</h2>' + (isHost ? '<div class="seg"><button class="' + (Lb.mode === 'pair' ? 'on' : '') + '" data-a="mode" data-m="pair">Pasangan (2 tim)</button><button class="' + (Lb.mode === 'single' ? 'on' : '') + '" data-a="mode" data-m="single">Sendiri-sendiri</button></div>' : '<div class="card">' + (Lb.mode === 'pair' ? 'Pasangan (2 tim)' : 'Sendiri-sendiri') + '</div>') +
+      '<h2>Kursi</h2><div class="seats">' + [0, 1, 2, 3].map(seat).join('') + '</div>' +
+      (Lb.mode === 'pair' ? '<p class="note">Kolom kiri = Tim A, kolom kanan = Tim B (duduk berseberangan, giliran selang-seling). Ketuk kursi kosong untuk pindah tim.</p>' : '') +
+      '<div style="margin-top:14px">' + (isHost ? '<button class="btn" data-a="start">Mulai main' + (Lb.seats.some((s) => !s) ? ' (kursi kosong diisi bot)' : '') + '</button>' : '<div class="card mut" style="text-align:center">Menunggu host memulai…</div>') + '</div>' +
+      '<button class="btn ghost sm" style="margin-top:10px;width:100%" data-a="quit">Keluar dari meja</button>';
+    return;
+  }
+  if (v.screen === 'game') {
+    const s = v.s, me = s.ids.indexOf(ME.id), myU = me >= 0 ? (s.mode === 'pair' ? me % 2 : me) : -1;
+    const my = me >= 0 && s.turn === me && !s.roundOver && s.matchOver === null;
+    const Gv = {chain: s.chain, balak: s.balak};
+    const plays = v.hand.map((t) => (my ? sides(Gv, t) : []));
+    const any = plays.some((x) => x.length);
+    const uName = (u) => (s.mode === 'pair' ? (u === myU ? 'Tim kamu' : 'Tim lawan') + ' <span class="dim" style="font-size:12px">(' + [0, 1, 2, 3].filter((p) => p % 2 === u).map((p) => esc(s.names[p])).join(' & ') + ')</span>' : esc(s.names[u]) + (u === me ? ' (kamu)' : ''));
+    const sc = '<div class="score">' + s.score.map((v2, u) => '<div class="u' + (u === myU ? ' mine' : '') + '"><div style="flex:1"><div>' + uName(u) + ' · set ' + s.sets[u] + '</div><div class="bar"><span style="width:' + Math.min(100, v2) + '%"></span></div></div><b style="font-size:18px;margin-left:10px">' + v2 + '</b></div>').join('') + '</div>';
+    const order = me >= 0 ? [1, 2, 3].map((k) => (me + k) % 4) : [1, 2, 3];
+    const opp = (p) => { const n = s.counts[p]; const mate = s.mode === 'pair' && me >= 0 && p % 2 === me % 2; return '<div class="opp' + (s.turn === p && !s.roundOver ? ' on' : '') + '"><b>' + esc(s.names[p]) + '</b><small>' + (s.bots[p] ? 'bot' : 'pemain') + (mate ? ' · kawan' : '') + '</small><div class="backs">' + '<span class="back"></span>'.repeat(n) + '</div><small>' + n + ' batu' + (s.passed[p].length ? ' · lewat di ' + Array.from(new Set(s.passed[p])).join(',') : '') + '</small></div>'; };
+    const ch = s.chain, e = ch.length ? [ch[0][0], ch[ch.length - 1][1]] : null;
+    const shw = (t) => tile(t[0], t[1], t[0] !== t[1]);
+    const board = !ch.length ? '<p style="text-align:center;margin:14px 0;color:#CFE8DC">Meja kosong. Ronde ' + s.round + ' dibuka balak ' + s.balak + '.</p>' : ch.length <= 5 ? '<div class="chain">' + ch.map(shw).join('') + '</div>' : '<div class="chain">' + ch.slice(0, 2).map(shw).join('') + '<span class="gap">··· ' + (ch.length - 4) + ' ···</span>' + ch.slice(-2).map(shw).join('') + '</div>';
+    const hand = v.hand.map((t, i) => { const ok = plays[i] && plays[i].length; return tile(t[0], t[1], false, ok ? 'ok' : (my ? 'no' : ''), ok ? 'data-a="play" data-i="' + i + '"' : 'disabled', 1.2); }).join('');
+    const left = s.left ? Math.max(0, s.left - Math.round((Date.now() - v.at) / 1000)) : 0;
+    let ctrl = '';
+    if (s.matchOver !== null) ctrl = '<div class="card" style="text-align:center;margin-top:10px"><div class="logo">' + (s.matchOver === myU ? '🏆' : '☕') + '</div><b style="font-size:18px">' + (s.mode === 'pair' ? 'Tim ' + 'AB'[s.matchOver] : esc(s.names[s.matchOver])) + ' juara!</b><p class="mut" style="font-size:14px">' + esc(s.roundOver ? s.roundOver.why : '') + '</p>' + (NET.host ? '<button class="btn" data-a="newmatch">Pertandingan baru</button>' : '<p class="dim">Menunggu host memulai pertandingan baru.</p>') + '</div>';
+    else if (s.roundOver) ctrl = '<div class="card" style="margin-top:10px"><b>' + (s.roundOver.unit === null ? '➖ Ronde seri' : (s.roundOver.unit === myU ? '✅ ' : '❌ ') + (s.mode === 'pair' ? 'Ronde untuk Tim ' + 'AB'[s.roundOver.unit] : 'Ronde untuk ' + esc(s.names[s.roundOver.unit]))) + '</b><p class="mut" style="font-size:14px;margin:6px 0 10px">' + esc(s.roundOver.why) + '</p><button class="btn" data-a="next">Ronde ' + s.round + ' (dibuka balak ' + s.balak + ')</button></div>';
+    else if (v.pick !== null && v.pick !== undefined && my) { const t = v.hand[v.pick]; ctrl = '<p style="text-align:center;margin:6px 0">Pasang ' + t[0] + '-' + t[1] + ' di ujung mana?</p><div class="grid2"><button class="btn" data-a="side" data-s="L">Kiri (' + e[0] + ')</button><button class="btn" data-a="side" data-s="R">Kanan (' + e[1] + ')</button></div><button class="btn ghost sm" style="width:100%;margin-top:6px" data-a="unpick">Batal</button>'; }
+    else if (my && !any) ctrl = '<button class="btn" data-a="pass">Tidak ada yang cocok: lewat</button>';
+    a.innerHTML = banner + (v.lost ? '<div class="banner">Koneksi ke host terputus. Menunggu…</div>' : '') +
+      '<div class="row" style="justify-content:space-between"><div><b>Meja ' + esc(NET.code) + '</b> <span class="tag">' + (s.mode === 'pair' ? 'pasangan' : 'sendiri') + '</span><div class="dim" style="font-size:12px">Set ' + Math.min(s.setNo, 3) + ' · ronde ' + s.round + '</div></div><button class="btn ghost sm" data-a="quit">Keluar</button></div>' + sc +
+      '<div class="opps">' + order.map(opp).join('') + '</div>' +
+      '<div class="table">' + board + (e ? '<div class="ends"><span>Ujung kiri <b>' + e[0] + '</b></span><span>Ujung kanan <b>' + e[1] + '</b></span></div>' : '') + '</div>' +
+      '<p class="msg' + (my ? ' me' : '') + '">' + esc(s.msg) + (my ? ' Giliranmu.' : (s.turn >= 0 && !s.roundOver ? ' Menunggu ' + esc(s.names[s.turn]) + '…' : '')) + '</p>' +
+      (left && !s.roundOver ? '<div class="timer" id="tmr">⏱ ' + left + ' dtk' + (my ? ' (habis = dimainkan otomatis)' : '') + '</div>' : '') +
+      (me >= 0 ? '<div class="hand">' + hand + '</div>' : '<p class="dim" style="text-align:center">Kamu menonton.</p>') + ctrl;
+  }
+}
+setInterval(() => { const el = $('tmr'); if (el && VIEW.screen === 'game' && VIEW.s.left) { const l = Math.max(0, VIEW.s.left - Math.round((Date.now() - VIEW.at) / 1000)); el.textContent = '⏱ ' + l + ' dtk'; } }, 1000);
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-a]'); if (!b) return; const d = b.dataset, k = d.a;
+  const needName = () => { const n = ($('nm') ? $('nm').value : ME.name).trim().slice(0, 14); if (!n) { toast('Isi nama dulu'); if ($('nm')) $('nm').focus(); return false; } ME.name = n; localStorage.setItem('dk.name', n); return true; };
+  if (k === 'host') { if (needName()) hostCreate(); }
+  else if (k === 'resume') { if (!needName()) return; try { hostCreate(JSON.parse(localStorage.getItem('dk.host'))); } catch (e) { toast('Data meja rusak'); } }
+  else if (k === 'join') { if (needName()) clientJoin($('cd').value); }
+  else if (k === 'joinq') { if (needName()) clientJoin(d.c); }
+  else if (k === 'home') { NET.close(); NET.host = false; VIEW = {screen: 'home'}; render(); }
+  else if (k === 'copy') { try { navigator.clipboard.writeText(d.l).then(() => toast('Link tersalin')); } catch (e) { toast(d.l); } }
+  else if (k === 'mode') { if (NET.host && L && !L.started) { L.mode = d.m; hostBroadcast(); } }
+  else if (k === 'seat') { const m = {t: 'seat', id: ME.id, to: +d.i}; if (NET.host) hostHandle(m); else NET.send(m); }
+  else if (k === 'start') { hostStart(); }
+  else if (k === 'quit') { if (!confirmQuit()) return; if (NET.host) hostClose(); else { NET.send({t: 'leave', id: ME.id}); NET.close(); } clearInterval(joinT); clearInterval(watchT); history.replaceState(null, '', location.pathname); VIEW = {screen: 'home'}; render(); }
+  else if (k === 'play') { const i = +d.i, t = VIEW.hand[i]; const sd = sides({chain: VIEW.s.chain, balak: VIEW.s.balak}, t); const e = VIEW.s.chain.length ? [VIEW.s.chain[0][0], VIEW.s.chain[VIEW.s.chain.length - 1][1]] : null; if (sd.length === 2 && e[0] !== e[1]) { VIEW.pick = i; render(); return; } act({k: 'play', i, t, side: sd[0]}); }
+  else if (k === 'side') { const i = VIEW.pick; VIEW.pick = null; act({k: 'play', i, t: VIEW.hand[i], side: d.s}); }
+  else if (k === 'unpick') { VIEW.pick = null; render(); }
+  else if (k === 'pass') { act({k: 'pass'}); }
+  else if (k === 'next') { sendNext(); }
+  else if (k === 'newmatch') { hostNewMatch(); }
+});
+let quitAsk = 0;
+function confirmQuit() { if (NET.host && L && L.started && Date.now() - quitAsk > 3000) { quitAsk = Date.now(); toast('Kamu host. Keluar = meja bubar. Ketuk sekali lagi untuk keluar.'); return false; } return true; }
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'cd') document.querySelector('[data-a="join"]').click(); });
+window.addEventListener('beforeunload', (e) => { if (NET.host && L && L.started) { e.preventDefault(); e.returnValue = ''; } });
+render();
+</script>
+</body>
+</html>
